@@ -1,0 +1,25 @@
+syntax = "proto3";
+package common;
+option go_package = "./api/proto/pb;gate";
+
+enum ServerType {
+  SERVER_TYPE_UNKNOWN = 0;
+  SERVER_TYPE_LOGIC = 1;
+  SERVER_TYPE_CHAT = 2;
+  SERVER_TYPE_BATTLE = 3;
+}
+
+enum MsgType {
+  MSG_TYPE_UNKNOWN = 0;
+  MSG_TYPE_TO_SERVICE = 1;
+  MSG_TYPE_TO_CLIENT = 2;
+  MSG_TYPE_PING = 3; // 心跳
+}
+
+message GateClientMsg {
+  uint32 version = 1;
+  string seq = 2;
+  MsgType msg_type = 3;
+  int64 player_id = 4;
+  bytes body = 5;
+}
