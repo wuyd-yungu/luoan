@@ -1,0 +1,40 @@
+package gate
+
+import (
+	"context"
+	"log"
+
+	pb "luoan/api/gate/v1"
+)
+
+// PushServer 后端 -> gate 的主动推送服务（gRPC）：
+// 聊天广播、战斗状态同步等场景，后端通过 etcd 发现 gate 实例后调用 Push，
+// gate 按 player_id 找到在线会话推 WS 帧给客户端。
+type PushServer struct {
+	pb.UnimplementedGatePushServiceServer
+	server *Server
+}
+
+// NewPushServer 创建推送服务
+func NewPushServer(server *Server) *PushServer {
+	return &PushServer{server: server}
+}
+
+// Push 推送一条消息给指定玩家
+func (p *PushServer) Push(ctx context.Context, req *pb.GatePushReq) (*pb.GatePushResp, error) {
+	if req == nil || req.PlayerId == 0 {
+		return &pb.GatePushResp{ErrorCode: 1, Msg: "invalid push req"}, nil
+	}
+	msg := &pb.GateClientMsg{
+		MsgType:  pb.MsgType_MSG_TYPE_TO_CLIENT,
+		PlayerId: req.PlayerId,
+		Cmd:      req.Cmd,
+		Body:     req.Body,
+	}
+	if err := p.server.SendToClient(req.PlayerId, msg); err != nil {
+		log.Printf("[gate-push] push player=%d cmd=%d failed: %v", req.PlayerId, req.Cmd, err)
+		return &pb.GatePushResp{ErrorCode: 1, Msg: "player not online or write failed"}, nil
+	}
+	log.Printf("[gate-push] pushed player=%d cmd=%d body_len=%d", req.PlayerId, req.Cmd, len(req.Body))
+	return &pb.GatePushResp{ErrorCode: 0, Msg: "ok"}, nil
+}

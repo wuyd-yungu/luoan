@@ -1,0 +1,64 @@
+syntax = "proto3";
+package logic.v1;
+option go_package = "./api/logic/v1;logicv1";
+
+// ============ logic 服务协议 ============
+// 协议号表（帧头 cmd 字段取值）：
+//   CMD_PLAYER_INFO = 1  玩家信息（从内存玩家数据读取）
+//   CMD_ECHO        = 2  通用回显（调试）
+//   CMD_PROBE       = 3  链路探测（打印日志后原样回推）
+//   CMD_ENTER_GAME  = 4  进入游戏：登录换 JWT 后发送，logic 将玩家数据加载进内存
+
+// logic 服务协议号
+enum Cmd {
+  CMD_UNSPECIFIED = 0;
+  CMD_PLAYER_INFO = 1; // 玩家信息
+  CMD_ECHO = 2;        // 通用回显（调试）
+  CMD_PROBE = 3;       // 链路探测：gate->logic 链路验证
+  CMD_ENTER_GAME = 4;  // 进入游戏：登录后发送，logic 加载玩家数据到内存
+}
+
+// cmd=1 玩家信息请求（无参数）
+message PlayerInfoReq {}
+
+// cmd=1 玩家信息响应（数据来自 logic 内存中的玩家会话）
+message PlayerInfoResp {
+  int64 player_id = 1; // 玩家 ID
+  string name = 2;     // 玩家名（内存数据）
+  int32 level = 3;     // 等级（内存数据）
+  string info = 4;     // 玩家信息描述
+}
+
+// cmd=2 通用回显请求
+message EchoReq {
+  string text = 1; // 待回显内容
+}
+
+// cmd=2 通用回显响应
+message EchoResp {
+  string echo = 1; // 原样回显内容
+}
+
+// cmd=3 链路探测请求
+message ProbeReq {
+  string body = 1; // 探测内容，任意字符串
+}
+
+// cmd=3 链路探测响应
+message ProbeResp {
+  int32 code = 1;  // 0 成功
+  string msg = 2;  // 提示信息
+  string body = 3; // 原样带回探测内容
+}
+
+// cmd=4 进入游戏请求（无参数；登录换 JWT 后发送）
+message EnterGameReq {}
+
+// cmd=4 进入游戏响应：code=0 表示玩家数据已加载进内存
+message EnterGameResp {
+  int32 code = 1;      // 0 成功
+  string msg = 2;      // 提示信息
+  int64 player_id = 3; // 玩家 ID
+  string name = 4;     // 玩家名
+  int32 level = 5;     // 等级
+}

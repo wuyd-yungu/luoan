@@ -1,0 +1,49 @@
+syntax = "proto3";
+package chat.v1;
+option go_package = "./api/chat/v1;chatv1";
+
+// ============ chat 服务协议 ============
+// 协议号表（帧头 cmd 字段取值）：
+//   CMD_CHAT_JOIN = 2  加入房间
+//   CMD_CHAT_SEND = 1  发消息（广播给同房间其他在线玩家）
+
+// chat 服务协议号
+enum Cmd {
+  CMD_UNSPECIFIED = 0;
+  CMD_CHAT_SEND = 1; // 发消息（广播给同房间在线玩家）
+  CMD_CHAT_JOIN = 2; // 加入房间
+}
+
+// cmd=2 加入房间请求
+message ChatJoinReq {
+  int64 room_id = 1; // 房间号
+}
+
+// cmd=2 加入房间响应
+message ChatJoinResp {
+  int32 code = 1;     // 0 成功
+  string msg = 2;     // 提示信息
+  int64 room_id = 3;  // 所在房间
+  int32 members = 4;  // 房间当前人数
+}
+
+// cmd=1 发消息请求（未加入房间时自动加入）
+message ChatSendReq {
+  int64 room_id = 1; // 房间号
+  string text = 2;   // 消息内容
+}
+
+// cmd=1 发消息响应（发给发送者本人，表示已广播）
+message ChatSendResp {
+  int32 code = 1;    // 0 成功
+  string msg = 2;    // 提示信息
+  int64 room_id = 3; // 所在房间
+}
+
+// 广播给房间其他玩家的消息体（cmd 仍为 CMD_CHAT_SEND，由后端主动 Push 到 gate）
+message ChatPushMsg {
+  int64 room_id = 1;   // 房间号
+  int64 player_id = 2; // 发送者玩家 ID
+  string name = 3;     // 发送者玩家名（来自玩家档案）
+  string text = 4;     // 消息内容
+}

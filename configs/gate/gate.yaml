@@ -1,0 +1,20 @@
+ws:
+  addr: ":8080"
+
+push:
+  addr: ":8081" # gRPC 推送端口：后端服务发现 gate 后调用 GatePushService.Push
+
+etcd:
+  addr: "localhost:2379"
+  env: "dev"
+
+auth:
+  secret: "luoan-dev-secret" # 与 login.yaml 的 auth.secret 保持一致
+
+forward:
+  timeout: 3s # 默认转发超时
+  timeouts:
+    login: 5s
+    logic: 2s
+    chat: 3s
+    battle: 1s

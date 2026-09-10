@@ -1,0 +1,52 @@
+syntax = "proto3";
+package battle.v1;
+option go_package = "./api/battle/v1;battlev1";
+
+// ============ battle 服务协议 ============
+// 协议号表（帧头 cmd 字段取值）：
+//   CMD_BATTLE_ENTER = 1  进入战斗（按 battle_id 加入，同 battle_id 的玩家在同一场）
+//   CMD_BATTLE_MOVE  = 2  移动同步（广播给同场其他玩家）
+
+// battle 服务协议号
+enum Cmd {
+  CMD_UNSPECIFIED = 0;
+  CMD_BATTLE_ENTER = 1; // 进入战斗
+  CMD_BATTLE_MOVE = 2;  // 移动同步
+}
+
+// cmd=1 进入战斗请求
+message BattleEnterReq {
+  int64 battle_id = 1; // 战场号：同号玩家在同一场
+}
+
+// cmd=1 进入战斗响应
+message BattleEnterResp {
+  int32 code = 1;          // 0 成功
+  string msg = 2;          // 提示信息
+  int64 battle_id = 3;     // 所在战场
+  int32 member_count = 4;  // 战场当前人数
+}
+
+// cmd=2 移动请求
+message BattleMoveReq {
+  int64 battle_id = 1; // 战场号
+  int32 x = 2;         // 目标 x
+  int32 y = 3;         // 目标 y
+}
+
+// cmd=2 移动响应（发给移动者本人）
+message BattleMoveResp {
+  int32 code = 1;      // 0 成功
+  string msg = 2;      // 提示信息
+  int64 battle_id = 3; // 所在战场
+  int32 x = 4;         // 当前位置 x
+  int32 y = 5;         // 当前位置 y
+}
+
+// 广播给同场其他玩家的移动消息（cmd 仍为 CMD_BATTLE_MOVE，由后端主动 Push 到 gate）
+message BattlePushMove {
+  int64 battle_id = 1;   // 战场号
+  int64 player_id = 2;   // 移动者玩家 ID
+  int32 x = 3;           // 目标 x
+  int32 y = 4;           // 目标 y
+}

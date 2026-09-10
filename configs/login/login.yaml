@@ -1,0 +1,22 @@
+grpc:
+  addr: ":9102"
+
+http:
+  addr: ":9104" # HTTP 登录接口（POST /login）
+
+register:
+  addr: "127.0.0.1:9102"
+
+etcd:
+  addr: "localhost:2379"
+  env: "dev"
+
+ttl: 10
+
+auth:
+  secret: "luoan-dev-secret" # 与 gate.yaml 的 auth.secret 保持一致
+  ttl: 24h
+
+mongo:
+  uri: "mongodb://localhost:27017"
+  db: "luoan"

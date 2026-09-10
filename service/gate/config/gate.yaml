@@ -1,5 +1,0 @@
-tcp_port: 9000
-grpc_port: 9001
-
-etcd:
-  addr: "localhost:2379"

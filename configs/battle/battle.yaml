@@ -1,0 +1,11 @@
+grpc:
+  addr: ":9106"
+
+register:
+  addr: "127.0.0.1:9106"
+
+etcd:
+  addr: "localhost:2379"
+  env: "dev"
+
+ttl: 10

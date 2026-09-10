@@ -1,0 +1,73 @@
+syntax = "proto3";
+package common;
+option go_package = "./api/gate/v1;gate";
+
+enum ServerType {
+  SERVER_TYPE_UNKNOWN = 0;
+  SERVER_TYPE_LOGIC = 1;
+  SERVER_TYPE_CHAT = 2;
+  SERVER_TYPE_BATTLE = 3;
+  SERVER_TYPE_LOGIN = 4;
+}
+
+enum MsgType {
+  MSG_TYPE_UNKNOWN = 0;
+  MSG_TYPE_TO_SERVICE = 1;
+  MSG_TYPE_TO_CLIENT = 2;
+  MSG_TYPE_PING = 3; // 心跳
+  MSG_TYPE_PONG = 4; // 心跳回包
+}
+
+// 客户端 <-> gate 的帧
+message GateClientMsg {
+  uint32 version = 1;
+  string seq = 2;
+  MsgType msg_type = 3;
+  int64 player_id = 4;
+  bytes body = 5;
+  ServerType target_server = 6; // 路由目标服务：LOGIC/CHAT/BATTLE/LOGIN
+  int32 error_code = 7; // 0 成功；非 0 表示网关/转发错误
+  string token = 8; // 登录后携带：gate 据此校验长连接合法性
+  uint32 cmd = 9; // 协议号：服务内业务协议标识，由各后端服务自己定义与分发
+}
+
+// gate -> 后端：转发客户端消息（body 透传，不解析业务内容）
+message GateToBackend {
+  uint32 version = 1;
+  string seq = 2; // 请求序列号，后端回包原样带回，用于关联
+  int64 player_id = 3; // 由 gate 以会话绑定为准填充，不信任客户端传值
+  bytes body = 4; // 原始业务消息体
+  uint32 cmd = 5; // 协议号：后端据此找到对应业务实现
+}
+
+// 后端 -> gate：转发结果
+message BackendToGate {
+  string seq = 1; // 对应请求的 seq
+  int64 player_id = 2; // 路由回客户端的依据
+  MsgType msg_type = 3; // 回包类型，一般 TO_CLIENT
+  bytes body = 4; // 业务回包体
+  int32 error_code = 5; // 统一错误码，0 表示成功
+  uint32 cmd = 6; // 协议号：原样带回，客户端据此匹配响应
+}
+
+// gate 与后端服务之间的转发通道
+service GateService {
+  rpc Forward(GateToBackend) returns (BackendToGate);
+}
+
+// 后端 -> gate：主动推送消息给在线玩家（聊天广播、战斗状态同步等）
+message GatePushReq {
+  int64 player_id = 1; // 目标玩家 ID（gate 按会话绑定推送）
+  uint32 cmd = 2;      // 协议号（原样带到客户端帧，客户端据此匹配）
+  bytes body = 3;      // 业务消息体
+}
+
+message GatePushResp {
+  int32 error_code = 1; // 0 成功；非 0 失败（如玩家不在线）
+  string msg = 2;       // 提示信息
+}
+
+// gate 对外提供的推送服务：后端服务通过 etcd 发现 gate 实例后调用
+service GatePushService {
+  rpc Push(GatePushReq) returns (GatePushResp);
+}
