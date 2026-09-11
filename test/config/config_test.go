@@ -26,10 +26,13 @@ func initManager(t *testing.T) (*config.Manager, *config.MemoryStore) {
 	t.Helper()
 	store := config.NewMemoryStore()
 	dir := t.TempDir()
-	writeCSV(t, dir, "item.csv", "id,name,stack\n1001,金币,999999\n2001,低级强化石,999\n")
+	writeCSV(t, dir, "item.csv", "id,name,stack,appearance_type,appearance_id,duration_sec\n1001,金币,999999,0,0,0\n2001,低级强化石,999,0,0,0\n4001,剑客头像(7天),1,1,1003,604800\n")
 	writeCSV(t, dir, "init_bag.csv", "item_id,count\n1001,1000\n")
 	writeCSV(t, dir, "task.csv", "id,name,target_type,target,reward_item_id,reward_count\n1001,新手试炼,1,5,2001,10\n")
 	writeCSV(t, dir, "level_attr.csv", "level,exp_need,attack,defense\n1,100,10,5\n2,200,15,8\n")
+	writeCSV(t, dir, "avatar.csv", "id,name\n1001,默认头像\n1002,侠客头像\n")
+	writeCSV(t, dir, "frame.csv", "id,name\n2001,默认头像框\n")
+	writeCSV(t, dir, "skin.csv", "id,name\n3001,默认形象\n")
 
 	m := config.InitConfigs(store, dir)
 	if err := m.Init(context.Background()); err != nil {

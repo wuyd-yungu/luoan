@@ -133,6 +133,12 @@
 
 ### 消息结构（body 内容）
 
+**KickPlayerReq**（Req）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| player_id | `int64` | 断线的玩家 ID |
+
 **GatePushReq**（Req）
 
 | 字段 | 类型 | 说明 |
@@ -142,6 +148,12 @@
 | body | `bytes` | 业务消息体 |
 | msg_type | `MsgType` | RESP（请求响应）/ NOTIFY（主动通知）；gate 原样透传到客户端帧 |
 | seq | `string` | 请求上下文标识（transId）：RESP 推送时原样带回客户端帧，便于请求-响应匹配 |
+
+**KickPlayerResp**（Resp）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| error_code | `int32` | 0 成功；非 0 失败 |
 
 **GatePushResp**（Resp）
 
@@ -201,6 +213,12 @@
 | CMD_BAG_LIST | 11 | 背包列表（bag 模块注册） |
 | CMD_ITEM_USE | 12 | 道具使用（bag 模块注册） |
 | CMD_ITEM_DISCARD | 13 | 道具销毁（bag 模块注册） |
+| CMD_AVATAR_LIST | 21 | 头像列表（appearance 模块注册） |
+| CMD_AVATAR_SET | 22 | 设置头像（appearance 模块注册） |
+| CMD_FRAME_LIST | 23 | 头像框列表（appearance 模块注册） |
+| CMD_FRAME_SET | 24 | 设置头像框（appearance 模块注册） |
+| CMD_SKIN_LIST | 25 | 形象列表（appearance 模块注册） |
+| CMD_SKIN_SET | 26 | 设置形象（appearance 模块注册） |
 
 ### 消息结构（body 内容）
 
@@ -251,6 +269,36 @@
 | --- | --- | --- |
 | item_id | `int64` | 道具 ID（item 表） |
 | count | `int32` | 销毁数量（默认 1） |
+
+**AvatarListReq**（Req）
+
+（无字段）
+
+**AvatarSetReq**（Req）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| avatar_id | `int64` | 目标头像 ID（必须已拥有） |
+
+**FrameListReq**（Req）
+
+（无字段）
+
+**FrameSetReq**（Req）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| frame_id | `int64` | 目标头像框 ID（必须已拥有） |
+
+**SkinListReq**（Req）
+
+（无字段）
+
+**SkinSetReq**（Req）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| skin_id | `int64` | 目标形象 ID（必须已拥有） |
 
 **PlayerInfoResp**（Resp）
 
@@ -340,6 +388,63 @@
 | item_id | `int64` | 道具 ID |
 | remain | `int32` | 销毁后剩余数量（堆叠为空时返回 0） |
 
+**AvatarListResp**（Resp）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| code | `Code` | 业务码：0 成功 |
+| equipped | `int64` | 当前穿戴的头像 ID（未穿戴/已过期为 0） |
+| owned | `repeated AppearanceItem` | 拥有列表（已过滤过期项） |
+
+**AvatarSetResp**（Resp）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| code | `Code` | 业务码：0 成功；非 0 失败 |
+| avatar_id | `int64` | 设置的 ID（失败也回显，便于客户端定位） |
+
+**FrameListResp**（Resp）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| code | `Code` | 业务码：0 成功 |
+| equipped | `int64` | 当前穿戴的头像框 ID（未穿戴/已过期为 0） |
+| owned | `repeated AppearanceItem` | 拥有列表（已过滤过期项） |
+
+**FrameSetResp**（Resp）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| code | `Code` | 业务码：0 成功；非 0 失败 |
+| frame_id | `int64` | 设置的 ID（失败也回显） |
+
+**SkinListResp**（Resp）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| code | `Code` | 业务码：0 成功 |
+| equipped | `int64` | 当前穿戴的形象 ID（未穿戴/已过期为 0） |
+| owned | `repeated AppearanceItem` | 拥有列表（已过滤过期项） |
+
+**SkinSetResp**（Resp）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| code | `Code` | 业务码：0 成功；非 0 失败 |
+| skin_id | `int64` | 设置的 ID（失败也回显） |
+
+**AppearanceInfoResp**（Resp）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| code | `Code` | 业务码：0 成功 |
+| avatar_equipped | `int64` | 当前头像 ID |
+| avatar_owned | `repeated AppearanceItem` | 头像拥有列表（已过滤过期项） |
+| frame_equipped | `int64` | 当前头像框 ID |
+| frame_owned | `repeated AppearanceItem` | 头像框拥有列表（已过滤过期项） |
+| skin_equipped | `int64` | 当前形象 ID |
+| skin_owned | `repeated AppearanceItem` | 形象拥有列表（已过滤过期项） |
+
 **BagItem**（Frame）
 
 | 字段 | 类型 | 说明 |
@@ -359,6 +464,13 @@
 | state | `int32` | 状态：0 未接 1 进行中 2 已完成未领 3 已领奖 |
 | reward_item_id | `int64` | 奖励道具 ID |
 | reward_count | `int32` | 奖励数量 |
+
+**AppearanceItem**（Frame）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| id | `int64` | 资源 ID（avatar/frame/skin 表） |
+| expire_at | `int64` | 到期时间（unix 秒）；0 = 永久 |
 
 ## login.v1（api/proto/login/v1/login.proto）
 

@@ -23,6 +23,12 @@ enum Cmd {
   CMD_BAG_LIST = 11;    // 背包列表（bag 模块注册）
   CMD_ITEM_USE = 12;    // 道具使用（bag 模块注册）
   CMD_ITEM_DISCARD = 13; // 道具销毁（bag 模块注册）
+  CMD_AVATAR_LIST = 21;  // 头像列表（appearance 模块注册）
+  CMD_AVATAR_SET = 22;   // 设置头像（appearance 模块注册）
+  CMD_FRAME_LIST = 23;   // 头像框列表（appearance 模块注册）
+  CMD_FRAME_SET = 24;    // 设置头像框（appearance 模块注册）
+  CMD_SKIN_LIST = 25;    // 形象列表（appearance 模块注册）
+  CMD_SKIN_SET = 26;     // 设置形象（appearance 模块注册）
 }
 
 // cmd=1 玩家信息请求（无参数）
@@ -206,5 +212,131 @@ message ItemDiscardResp {
     ITEM_NOT_FOUND = 1;    // 道具不存在
     NOT_ENOUGH = 2;        // 数量不足
     MODULE_NOT_READY = 3;  // bag 模块未就绪
+  }
+}
+
+// ============ 外观系统（appearance 模块）：头像 / 头像框 / 形象 ============
+// 三种资源同构：各自由一个列表协议（查询拥有 + 当前穿戴）与一个设置协议（穿戴）构成。
+// 资源支持时效：通过道具（item 表 appearance_type/appearance_id/duration_sec）解锁，
+// 限时资源带到期时间（expire_at，unix 秒），到期自动失效（列表过滤、穿戴置空）。
+
+// 外观资源拥有项：id + 到期时间（0 表示永久）
+message AppearanceItem {
+  int64 id = 1;        // 资源 ID（avatar/frame/skin 表）
+  int64 expire_at = 2; // 到期时间（unix 秒）；0 = 永久
+}
+
+// cmd=21 头像列表请求（appearance 模块）
+message AvatarListReq {}
+
+// cmd=21 响应（msg_type=RESP）
+message AvatarListResp {
+  Code code = 1;        // 业务码：0 成功
+  int64 equipped = 2;   // 当前穿戴的头像 ID（未穿戴/已过期为 0）
+  repeated AppearanceItem owned = 3; // 拥有列表（已过滤过期项）
+
+  enum Code {
+    SUCCESS = 0;
+    MODULE_NOT_READY = 1;  // appearance 模块未就绪
+  }
+}
+
+// cmd=22 设置头像请求（appearance 模块）
+message AvatarSetReq {
+  int64 avatar_id = 1; // 目标头像 ID（必须已拥有）
+}
+
+// cmd=22 响应（msg_type=RESP）
+message AvatarSetResp {
+  Code code = 1;        // 业务码：0 成功；非 0 失败
+  int64 avatar_id = 2;  // 设置的 ID（失败也回显，便于客户端定位）
+
+  enum Code {
+    SUCCESS = 0;
+    NOT_OWNED = 1;         // 未拥有该头像
+    BAD_REQUEST = 2;       // 参数非法（ID <= 0 / 配置不存在）
+    MODULE_NOT_READY = 3;  // appearance 模块未就绪
+  }
+}
+
+// cmd=23 头像框列表请求（appearance 模块）
+message FrameListReq {}
+
+// cmd=23 响应（msg_type=RESP）
+message FrameListResp {
+  Code code = 1;        // 业务码：0 成功
+  int64 equipped = 2;   // 当前穿戴的头像框 ID（未穿戴/已过期为 0）
+  repeated AppearanceItem owned = 3; // 拥有列表（已过滤过期项）
+
+  enum Code {
+    SUCCESS = 0;
+    MODULE_NOT_READY = 1;  // appearance 模块未就绪
+  }
+}
+
+// cmd=24 设置头像框请求（appearance 模块）
+message FrameSetReq {
+  int64 frame_id = 1; // 目标头像框 ID（必须已拥有）
+}
+
+// cmd=24 响应（msg_type=RESP）
+message FrameSetResp {
+  Code code = 1;        // 业务码：0 成功；非 0 失败
+  int64 frame_id = 2;   // 设置的 ID（失败也回显）
+
+  enum Code {
+    SUCCESS = 0;
+    NOT_OWNED = 1;         // 未拥有该头像框
+    BAD_REQUEST = 2;       // 参数非法（ID <= 0 / 配置不存在）
+    MODULE_NOT_READY = 3;  // appearance 模块未就绪
+  }
+}
+
+// cmd=25 形象列表请求（appearance 模块）
+message SkinListReq {}
+
+// cmd=25 响应（msg_type=RESP）
+message SkinListResp {
+  Code code = 1;        // 业务码：0 成功
+  int64 equipped = 2;   // 当前穿戴的形象 ID（未穿戴/已过期为 0）
+  repeated AppearanceItem owned = 3; // 拥有列表（已过滤过期项）
+
+  enum Code {
+    SUCCESS = 0;
+    MODULE_NOT_READY = 1;  // appearance 模块未就绪
+  }
+}
+
+// cmd=26 设置形象请求（appearance 模块）
+message SkinSetReq {
+  int64 skin_id = 1; // 目标形象 ID（必须已拥有）
+}
+
+// cmd=26 响应（msg_type=RESP）
+message SkinSetResp {
+  Code code = 1;        // 业务码：0 成功；非 0 失败
+  int64 skin_id = 2;    // 设置的 ID（失败也回显）
+
+  enum Code {
+    SUCCESS = 0;
+    NOT_OWNED = 1;         // 未拥有该形象
+    BAD_REQUEST = 2;       // 参数非法（ID <= 0 / 配置不存在）
+    MODULE_NOT_READY = 3;  // appearance 模块未就绪
+  }
+}
+
+// 登录数据（EnterGameResp.modules["appearance"]）：当前穿戴 + 全部资源拥有列表
+message AppearanceInfoResp {
+  Code code = 1;            // 业务码：0 成功
+  int64 avatar_equipped = 2; // 当前头像 ID
+  repeated AppearanceItem avatar_owned = 3; // 头像拥有列表（已过滤过期项）
+  int64 frame_equipped = 4;  // 当前头像框 ID
+  repeated AppearanceItem frame_owned = 5; // 头像框拥有列表（已过滤过期项）
+  int64 skin_equipped = 6;   // 当前形象 ID
+  repeated AppearanceItem skin_owned = 7; // 形象拥有列表（已过滤过期项）
+
+  enum Code {
+    SUCCESS = 0;
+    MODULE_NOT_READY = 1;  // appearance 模块未就绪
   }
 }

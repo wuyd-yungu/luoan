@@ -18,6 +18,9 @@ func registerTables(m *Manager) {
 	register(m, CfgBag{}, buildBag, seedBagCSV)
 	register(m, CfgTask{}, buildTask, seedTaskCSV)
 	register(m, CfgLevelAttr{}, buildLevelAttr, seedLevelAttrCSV)
+	register(m, CfgAvatar{}, buildAvatar, seedAvatarCSV)
+	register(m, CfgFrame{}, buildFrame, seedFrameCSV)
+	register(m, CfgSkin{}, buildSkin, seedSkinCSV)
 }
 
 // ============ 行类型（bson tag = CSV 列名 = 库内字段名） ============
@@ -27,6 +30,14 @@ type ItemRow struct {
 	ID    int64  `bson:"id"`
 	Name  string `bson:"name"`
 	Stack int32  `bson:"stack"`
+
+	// 外观道具配置：使用该道具解锁对应外观资源
+	//   AppearanceType: 0=普通道具，1=头像，2=头像框，3=形象（见 appearance.Kind）
+	//   AppearanceID:   解锁的资源 ID（avatar/frame/skin 表）
+	//   DurationSec:    有效期秒数（0=永久）
+	AppearanceType int32 `bson:"appearance_type"`
+	AppearanceID   int64 `bson:"appearance_id"`
+	DurationSec    int64 `bson:"duration_sec"`
 }
 
 // BagRow 初始背包行
@@ -51,6 +62,24 @@ type LevelAttrRow struct {
 	ExpNeed int32 `bson:"exp_need"`
 	Attack  int32 `bson:"attack"`
 	Defense int32 `bson:"defense"`
+}
+
+// AvatarRow 头像定义行
+type AvatarRow struct {
+	ID   int64  `bson:"id"`
+	Name string `bson:"name"`
+}
+
+// FrameRow 头像框定义行
+type FrameRow struct {
+	ID   int64  `bson:"id"`
+	Name string `bson:"name"`
+}
+
+// SkinRow 形象定义行
+type SkinRow struct {
+	ID   int64  `bson:"id"`
+	Name string `bson:"name"`
 }
 
 // ============ 表类型（TableName 即集合名） ============
@@ -98,6 +127,45 @@ func (CfgLevelAttr) TableName() string { return "level_attr" }
 // Attr 按等级取属性
 func (c CfgLevelAttr) Attr(level int32) (LevelAttrRow, bool) {
 	v, ok := c.Attrs[level]
+	return v, ok
+}
+
+// CfgAvatar 头像表：ID -> 头像定义（登录时外观模块据此加载拥有列表与默认穿戴）
+type CfgAvatar struct {
+	Avatars map[int64]AvatarRow
+}
+
+func (CfgAvatar) TableName() string { return "avatar" }
+
+// Avatar 按 ID 取头像定义
+func (c CfgAvatar) Avatar(id int64) (AvatarRow, bool) {
+	v, ok := c.Avatars[id]
+	return v, ok
+}
+
+// CfgFrame 头像框表：ID -> 头像框定义
+type CfgFrame struct {
+	Frames map[int64]FrameRow
+}
+
+func (CfgFrame) TableName() string { return "frame" }
+
+// Frame 按 ID 取头像框定义
+func (c CfgFrame) Frame(id int64) (FrameRow, bool) {
+	v, ok := c.Frames[id]
+	return v, ok
+}
+
+// CfgSkin 形象表：ID -> 形象定义
+type CfgSkin struct {
+	Skins map[int64]SkinRow
+}
+
+func (CfgSkin) TableName() string { return "skin" }
+
+// Skin 按 ID 取形象定义
+func (c CfgSkin) Skin(id int64) (SkinRow, bool) {
+	v, ok := c.Skins[id]
 	return v, ok
 }
 
@@ -162,6 +230,42 @@ func buildLevelAttr(rows []bson.M) (any, error) {
 	return t, nil
 }
 
+func buildAvatar(rows []bson.M) (any, error) {
+	rs, err := buildRows(rows, []AvatarRow{})
+	if err != nil {
+		return nil, err
+	}
+	t := CfgAvatar{Avatars: make(map[int64]AvatarRow, len(rs))}
+	for _, r := range rs {
+		t.Avatars[r.ID] = r
+	}
+	return t, nil
+}
+
+func buildFrame(rows []bson.M) (any, error) {
+	rs, err := buildRows(rows, []FrameRow{})
+	if err != nil {
+		return nil, err
+	}
+	t := CfgFrame{Frames: make(map[int64]FrameRow, len(rs))}
+	for _, r := range rs {
+		t.Frames[r.ID] = r
+	}
+	return t, nil
+}
+
+func buildSkin(rows []bson.M) (any, error) {
+	rs, err := buildRows(rows, []SkinRow{})
+	if err != nil {
+		return nil, err
+	}
+	t := CfgSkin{Skins: make(map[int64]SkinRow, len(rs))}
+	for _, r := range rs {
+		t.Skins[r.ID] = r
+	}
+	return t, nil
+}
+
 // ============ CSV 播种：CSV -> bson 行（首次启动导入 luoan-config） ============
 
 func readCSV(path string) ([][]string, error) {
@@ -210,7 +314,23 @@ func seedItemCSV(path string) ([]bson.M, error) {
 		if err != nil {
 			return nil, fmt.Errorf("item.csv row %d: bad stack: %w", i+1, err)
 		}
-		m, err := marshalToBSON(ItemRow{ID: id, Name: strings.TrimSpace(row[1]), Stack: int32(stack)})
+		// 外观道具列（appearance_type,appearance_id,duration_sec）可缺省，缺省为普通道具
+		var appType, appID, duration int64
+		if len(row) >= 6 {
+			if appType, err = parseCSVInt(row, 3); err != nil {
+				return nil, fmt.Errorf("item.csv row %d: bad appearance_type: %w", i+1, err)
+			}
+			if appID, err = parseCSVInt(row, 4); err != nil {
+				return nil, fmt.Errorf("item.csv row %d: bad appearance_id: %w", i+1, err)
+			}
+			if duration, err = parseCSVInt(row, 5); err != nil {
+				return nil, fmt.Errorf("item.csv row %d: bad duration_sec: %w", i+1, err)
+			}
+		}
+		m, err := marshalToBSON(ItemRow{
+			ID: id, Name: strings.TrimSpace(row[1]), Stack: int32(stack),
+			AppearanceType: int32(appType), AppearanceID: appID, DurationSec: duration,
+		})
 		if err != nil {
 			return nil, err
 		}
@@ -311,6 +431,51 @@ func seedLevelAttrCSV(path string) ([]bson.M, error) {
 			Level: int32(nums[0]), ExpNeed: int32(nums[1]),
 			Attack: int32(nums[2]), Defense: int32(nums[3]),
 		})
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, nil
+}
+
+// seedAvatarCSV 头像表 CSV（列：id,name）
+func seedAvatarCSV(path string) ([]bson.M, error) {
+	return seedNameIDCSV(path, "avatar", func(id int64, name string) (bson.M, error) {
+		return marshalToBSON(AvatarRow{ID: id, Name: name})
+	})
+}
+
+// seedFrameCSV 头像框表 CSV（列：id,name）
+func seedFrameCSV(path string) ([]bson.M, error) {
+	return seedNameIDCSV(path, "frame", func(id int64, name string) (bson.M, error) {
+		return marshalToBSON(FrameRow{ID: id, Name: name})
+	})
+}
+
+// seedSkinCSV 形象表 CSV（列：id,name）
+func seedSkinCSV(path string) ([]bson.M, error) {
+	return seedNameIDCSV(path, "skin", func(id int64, name string) (bson.M, error) {
+		return marshalToBSON(SkinRow{ID: id, Name: name})
+	})
+}
+
+// seedNameIDCSV 通用两列（id,name）表播种
+func seedNameIDCSV(path, table string, row func(id int64, name string) (bson.M, error)) ([]bson.M, error) {
+	rows, err := readCSV(path)
+	if err != nil {
+		return nil, err
+	}
+	var out []bson.M
+	for i, line := range rows {
+		if i == 0 || len(line) < 2 {
+			continue
+		}
+		id, err := parseCSVInt(line, 0)
+		if err != nil {
+			return nil, fmt.Errorf("%s.csv row %d: bad id: %w", table, i+1, err)
+		}
+		m, err := row(id, strings.TrimSpace(line[1]))
 		if err != nil {
 			return nil, err
 		}

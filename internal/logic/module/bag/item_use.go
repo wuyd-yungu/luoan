@@ -5,7 +5,9 @@ import (
 	"log"
 
 	logicv1 "luoan/api/logic/v1"
+	"luoan/internal/config"
 	"luoan/internal/logic/core"
+	"luoan/internal/logic/module/appearance"
 )
 
 // CmdItemUse 协议号：cmd=12 道具使用，与 api/proto/logic/v1/logic.proto 枚举一致
@@ -38,7 +40,29 @@ func (itemUseHandler) Handle(ctx context.Context, p *core.Player, req *logicv1.I
 	default:
 		resp.Code, resp.Msg = logicv1.ItemUseResp_SUCCESS, "item used"
 		log.Printf("[bag] player=%d use item=%d count=%d remain=%d", p.ID(), req.ItemId, req.Count, remain)
+		activateAppearance(p, req.ItemId)
 	}
 	resp.Remain = remain
 	return p.Respond(ctx, CmdItemUse, resp)
+}
+
+// activateAppearance 外观道具效果结算：item 表配置了外观解锁（appearance_type != 0）时，
+// 激活对应资源（支持限时，时长取配置 duration_sec）。
+func activateAppearance(p *core.Player, itemID int64) {
+	items, ok := config.Of[config.CfgItem]()
+	if !ok {
+		return
+	}
+	item, ok := items.Item(itemID)
+	if !ok || item.AppearanceType == 0 {
+		return // 普通道具，无外观效果
+	}
+	am, ok := core.Get[*appearance.Manager](p)
+	if !ok {
+		log.Printf("[bag] player=%d use item=%d: appearance module not ready, skip unlock", p.ID(), itemID)
+		return
+	}
+	am.Activate(appearance.Kind(item.AppearanceType), item.AppearanceID, item.DurationSec)
+	log.Printf("[bag] player=%d use item=%d unlock kind=%d id=%d duration=%ds",
+		p.ID(), itemID, item.AppearanceType, item.AppearanceID, item.DurationSec)
 }

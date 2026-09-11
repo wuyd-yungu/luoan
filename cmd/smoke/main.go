@@ -112,8 +112,8 @@ func main() {
 	}
 	log.Printf("[smoke] ENTER_GAME ok pid=%d level=%d modules=%v",
 		eg.PlayerId, eg.Level, keys(eg.Modules))
-	if len(eg.Modules) != 3 {
-		log.Fatalf("expected 3 login modules, got %v", keys(eg.Modules))
+	if len(eg.Modules) != 4 {
+		log.Fatalf("expected 4 login modules, got %v", keys(eg.Modules))
 	}
 
 	// 4. CMD_PROBE：验证业务请求 -> handler 强类型 -> p.Respond 推送回包（RESP + cmd=3）
@@ -159,8 +159,8 @@ func main() {
 		log.Fatalf("unmarshal BagListResp: %v", err)
 	}
 	log.Printf("[smoke] BAG_LIST ok items=%d", len(bl.Items))
-	if len(bl.Items) != 3 {
-		log.Fatalf("expected 3 bag items, got %d", len(bl.Items))
+	if len(bl.Items) != 6 {
+		log.Fatalf("expected 6 bag items, got %d", len(bl.Items))
 	}
 
 	// 6. CMD_ITEM_USE：消耗道具并推送结果（RESP + cmd=12）
@@ -204,7 +204,96 @@ func main() {
 	}
 	log.Printf("[smoke] ITEM_USE bad-path ok code=%s", biu.Code)
 
-	fmt.Println("SMOKE OK: RESP pushed with same cmd as request (4/3/11/12) and transId(seq) carried back, enum code verified")
+	// 8. CMD_ITEM_USE 外观道具：使用"剑客头像(7天)"(4001) 解锁限时头像 1003（RESP + cmd=12）
+	unlockBody, _ := proto.Marshal(&logicv1.ItemUseReq{ItemId: 4001, Count: 1})
+	s = sendReq(&pb.GateClientMsg{
+		MsgType:      pb.MsgType_MSG_TYPE_REQ,
+		TargetServer: pb.ServerType_SERVER_TYPE_LOGIC,
+		Cmd:          uint32(logicv1.Cmd_CMD_ITEM_USE),
+		Body:         unlockBody,
+	})
+	unlockResp := read()
+	expectSeq(unlockResp, s)
+	var ul logicv1.ItemUseResp
+	if err := proto.Unmarshal(unlockResp.Body, &ul); err != nil {
+		log.Fatalf("unmarshal ItemUseResp(unlock): %v", err)
+	}
+	if ul.Code != logicv1.ItemUseResp_SUCCESS || ul.Remain != 0 {
+		log.Fatalf("unlock use unexpected: code=%d remain=%d", ul.Code, ul.Remain)
+	}
+	log.Printf("[smoke] ITEM_USE unlock-appearance ok item=4001 remain=%d", ul.Remain)
+
+	// 9. CMD_AVATAR_LIST：外观模块协议（RESP + cmd=21），默认 1001 + 解锁的 1003（带到期时间）
+	avatarListBody, _ := proto.Marshal(&logicv1.AvatarListReq{})
+	s = sendReq(&pb.GateClientMsg{
+		MsgType:      pb.MsgType_MSG_TYPE_REQ,
+		TargetServer: pb.ServerType_SERVER_TYPE_LOGIC,
+		Cmd:          uint32(logicv1.Cmd_CMD_AVATAR_LIST),
+		Body:         avatarListBody,
+	})
+	alResp := read()
+	expectSeq(alResp, s)
+	if alResp.MsgType != pb.MsgType_MSG_TYPE_RESP || alResp.Cmd != uint32(logicv1.Cmd_CMD_AVATAR_LIST) {
+		log.Fatalf("avatar list resp type=%d cmd=%d, want RESP+%d", alResp.MsgType, alResp.Cmd, logicv1.Cmd_CMD_AVATAR_LIST)
+	}
+	var al logicv1.AvatarListResp
+	if err := proto.Unmarshal(alResp.Body, &al); err != nil {
+		log.Fatalf("unmarshal AvatarListResp: %v", err)
+	}
+	if al.Code != logicv1.AvatarListResp_SUCCESS || al.Equipped != 1001 || len(al.Owned) != 2 {
+		log.Fatalf("avatar list unexpected: code=%d equipped=%d owned=%v", al.Code, al.Equipped, al.Owned)
+	}
+	var avatar1003 *logicv1.AppearanceItem
+	for _, it := range al.Owned {
+		if it.Id == 1003 {
+			avatar1003 = it
+		}
+	}
+	if avatar1003 == nil || avatar1003.ExpireAt <= time.Now().Unix() {
+		log.Fatalf("avatar 1003 not unlocked or no expire_at: %+v", al.Owned)
+	}
+	log.Printf("[smoke] AVATAR_LIST ok equipped=%d owned=%d (1003 expire in %ds)",
+		al.Equipped, len(al.Owned), avatar1003.ExpireAt-time.Now().Unix())
+
+	// 10. CMD_AVATAR_SET：切换头像（RESP + cmd=22），解锁后的限时头像可穿戴
+	avatarSetBody, _ := proto.Marshal(&logicv1.AvatarSetReq{AvatarId: 1003})
+	s = sendReq(&pb.GateClientMsg{
+		MsgType:      pb.MsgType_MSG_TYPE_REQ,
+		TargetServer: pb.ServerType_SERVER_TYPE_LOGIC,
+		Cmd:          uint32(logicv1.Cmd_CMD_AVATAR_SET),
+		Body:         avatarSetBody,
+	})
+	asResp := read()
+	expectSeq(asResp, s)
+	var as logicv1.AvatarSetResp
+	if err := proto.Unmarshal(asResp.Body, &as); err != nil {
+		log.Fatalf("unmarshal AvatarSetResp: %v", err)
+	}
+	if as.Code != logicv1.AvatarSetResp_SUCCESS || as.AvatarId != 1003 {
+		log.Fatalf("avatar set unexpected: code=%d id=%d", as.Code, as.AvatarId)
+	}
+	log.Printf("[smoke] AVATAR_SET ok equipped=%d", as.AvatarId)
+
+	// 11. CMD_SKIN_SET 失败路径：未解锁的形象 -> NOT_OWNED（1）
+	skinBadBody, _ := proto.Marshal(&logicv1.SkinSetReq{SkinId: 9999})
+	s = sendReq(&pb.GateClientMsg{
+		MsgType:      pb.MsgType_MSG_TYPE_REQ,
+		TargetServer: pb.ServerType_SERVER_TYPE_LOGIC,
+		Cmd:          uint32(logicv1.Cmd_CMD_SKIN_SET),
+		Body:         skinBadBody,
+	})
+	ssResp := read()
+	expectSeq(ssResp, s)
+	var ss logicv1.SkinSetResp
+	if err := proto.Unmarshal(ssResp.Body, &ss); err != nil {
+		log.Fatalf("unmarshal SkinSetResp: %v", err)
+	}
+	if ss.Code != logicv1.SkinSetResp_NOT_OWNED {
+		log.Fatalf("bad skin set code = %d, want NOT_OWNED(%d)", ss.Code, logicv1.SkinSetResp_NOT_OWNED)
+	}
+	log.Printf("[smoke] SKIN_SET bad-path ok code=%s", ss.Code)
+
+	fmt.Println("SMOKE OK: RESP pushed with same cmd as request (4/3/11/12/12/21/22/26) and transId(seq) carried back, enum code verified")
 }
 
 func keys(m map[string][]byte) []string {

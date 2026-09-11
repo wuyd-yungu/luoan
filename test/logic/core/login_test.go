@@ -30,9 +30,9 @@ func TestLoginEnter(t *testing.T) {
 	if o.OnlineCount() != 1 {
 		t.Fatalf("online count = %d, want 1", o.OnlineCount())
 	}
-	// 模块齐全（player/bag/task）
-	if got := p.Services(); len(got) != 3 {
-		t.Fatalf("services = %d, want 3", len(got))
+	// 模块齐全（appearance/bag/player/task；bag 副作用导入会连带注册其依赖 appearance）
+	if got := p.Services(); len(got) != 4 {
+		t.Fatalf("services = %d, want 4", len(got))
 	}
 }
 

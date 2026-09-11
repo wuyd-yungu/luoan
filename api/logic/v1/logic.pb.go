@@ -35,6 +35,12 @@ const (
 	Cmd_CMD_BAG_LIST      Cmd = 11 // 背包列表（bag 模块注册）
 	Cmd_CMD_ITEM_USE      Cmd = 12 // 道具使用（bag 模块注册）
 	Cmd_CMD_ITEM_DISCARD  Cmd = 13 // 道具销毁（bag 模块注册）
+	Cmd_CMD_AVATAR_LIST   Cmd = 21 // 头像列表（appearance 模块注册）
+	Cmd_CMD_AVATAR_SET    Cmd = 22 // 设置头像（appearance 模块注册）
+	Cmd_CMD_FRAME_LIST    Cmd = 23 // 头像框列表（appearance 模块注册）
+	Cmd_CMD_FRAME_SET     Cmd = 24 // 设置头像框（appearance 模块注册）
+	Cmd_CMD_SKIN_LIST     Cmd = 25 // 形象列表（appearance 模块注册）
+	Cmd_CMD_SKIN_SET      Cmd = 26 // 设置形象（appearance 模块注册）
 )
 
 // Enum value maps for Cmd.
@@ -50,6 +56,12 @@ var (
 		11: "CMD_BAG_LIST",
 		12: "CMD_ITEM_USE",
 		13: "CMD_ITEM_DISCARD",
+		21: "CMD_AVATAR_LIST",
+		22: "CMD_AVATAR_SET",
+		23: "CMD_FRAME_LIST",
+		24: "CMD_FRAME_SET",
+		25: "CMD_SKIN_LIST",
+		26: "CMD_SKIN_SET",
 	}
 	Cmd_value = map[string]int32{
 		"CMD_UNSPECIFIED":   0,
@@ -62,6 +74,12 @@ var (
 		"CMD_BAG_LIST":      11,
 		"CMD_ITEM_USE":      12,
 		"CMD_ITEM_DISCARD":  13,
+		"CMD_AVATAR_LIST":   21,
+		"CMD_AVATAR_SET":    22,
+		"CMD_FRAME_LIST":    23,
+		"CMD_FRAME_SET":     24,
+		"CMD_SKIN_LIST":     25,
+		"CMD_SKIN_SET":      26,
 	}
 )
 
@@ -507,6 +525,346 @@ func (x ItemDiscardResp_Code) Number() protoreflect.EnumNumber {
 // Deprecated: Use ItemDiscardResp_Code.Descriptor instead.
 func (ItemDiscardResp_Code) EnumDescriptor() ([]byte, []int) {
 	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{20, 0}
+}
+
+type AvatarListResp_Code int32
+
+const (
+	AvatarListResp_SUCCESS          AvatarListResp_Code = 0
+	AvatarListResp_MODULE_NOT_READY AvatarListResp_Code = 1 // appearance 模块未就绪
+)
+
+// Enum value maps for AvatarListResp_Code.
+var (
+	AvatarListResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+		1: "MODULE_NOT_READY",
+	}
+	AvatarListResp_Code_value = map[string]int32{
+		"SUCCESS":          0,
+		"MODULE_NOT_READY": 1,
+	}
+)
+
+func (x AvatarListResp_Code) Enum() *AvatarListResp_Code {
+	p := new(AvatarListResp_Code)
+	*p = x
+	return p
+}
+
+func (x AvatarListResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AvatarListResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_logic_v1_logic_proto_enumTypes[10].Descriptor()
+}
+
+func (AvatarListResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_logic_v1_logic_proto_enumTypes[10]
+}
+
+func (x AvatarListResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AvatarListResp_Code.Descriptor instead.
+func (AvatarListResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{23, 0}
+}
+
+type AvatarSetResp_Code int32
+
+const (
+	AvatarSetResp_SUCCESS          AvatarSetResp_Code = 0
+	AvatarSetResp_NOT_OWNED        AvatarSetResp_Code = 1 // 未拥有该头像
+	AvatarSetResp_BAD_REQUEST      AvatarSetResp_Code = 2 // 参数非法（ID <= 0 / 配置不存在）
+	AvatarSetResp_MODULE_NOT_READY AvatarSetResp_Code = 3 // appearance 模块未就绪
+)
+
+// Enum value maps for AvatarSetResp_Code.
+var (
+	AvatarSetResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+		1: "NOT_OWNED",
+		2: "BAD_REQUEST",
+		3: "MODULE_NOT_READY",
+	}
+	AvatarSetResp_Code_value = map[string]int32{
+		"SUCCESS":          0,
+		"NOT_OWNED":        1,
+		"BAD_REQUEST":      2,
+		"MODULE_NOT_READY": 3,
+	}
+)
+
+func (x AvatarSetResp_Code) Enum() *AvatarSetResp_Code {
+	p := new(AvatarSetResp_Code)
+	*p = x
+	return p
+}
+
+func (x AvatarSetResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AvatarSetResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_logic_v1_logic_proto_enumTypes[11].Descriptor()
+}
+
+func (AvatarSetResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_logic_v1_logic_proto_enumTypes[11]
+}
+
+func (x AvatarSetResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AvatarSetResp_Code.Descriptor instead.
+func (AvatarSetResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{25, 0}
+}
+
+type FrameListResp_Code int32
+
+const (
+	FrameListResp_SUCCESS          FrameListResp_Code = 0
+	FrameListResp_MODULE_NOT_READY FrameListResp_Code = 1 // appearance 模块未就绪
+)
+
+// Enum value maps for FrameListResp_Code.
+var (
+	FrameListResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+		1: "MODULE_NOT_READY",
+	}
+	FrameListResp_Code_value = map[string]int32{
+		"SUCCESS":          0,
+		"MODULE_NOT_READY": 1,
+	}
+)
+
+func (x FrameListResp_Code) Enum() *FrameListResp_Code {
+	p := new(FrameListResp_Code)
+	*p = x
+	return p
+}
+
+func (x FrameListResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (FrameListResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_logic_v1_logic_proto_enumTypes[12].Descriptor()
+}
+
+func (FrameListResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_logic_v1_logic_proto_enumTypes[12]
+}
+
+func (x FrameListResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use FrameListResp_Code.Descriptor instead.
+func (FrameListResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{27, 0}
+}
+
+type FrameSetResp_Code int32
+
+const (
+	FrameSetResp_SUCCESS          FrameSetResp_Code = 0
+	FrameSetResp_NOT_OWNED        FrameSetResp_Code = 1 // 未拥有该头像框
+	FrameSetResp_BAD_REQUEST      FrameSetResp_Code = 2 // 参数非法（ID <= 0 / 配置不存在）
+	FrameSetResp_MODULE_NOT_READY FrameSetResp_Code = 3 // appearance 模块未就绪
+)
+
+// Enum value maps for FrameSetResp_Code.
+var (
+	FrameSetResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+		1: "NOT_OWNED",
+		2: "BAD_REQUEST",
+		3: "MODULE_NOT_READY",
+	}
+	FrameSetResp_Code_value = map[string]int32{
+		"SUCCESS":          0,
+		"NOT_OWNED":        1,
+		"BAD_REQUEST":      2,
+		"MODULE_NOT_READY": 3,
+	}
+)
+
+func (x FrameSetResp_Code) Enum() *FrameSetResp_Code {
+	p := new(FrameSetResp_Code)
+	*p = x
+	return p
+}
+
+func (x FrameSetResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (FrameSetResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_logic_v1_logic_proto_enumTypes[13].Descriptor()
+}
+
+func (FrameSetResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_logic_v1_logic_proto_enumTypes[13]
+}
+
+func (x FrameSetResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use FrameSetResp_Code.Descriptor instead.
+func (FrameSetResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{29, 0}
+}
+
+type SkinListResp_Code int32
+
+const (
+	SkinListResp_SUCCESS          SkinListResp_Code = 0
+	SkinListResp_MODULE_NOT_READY SkinListResp_Code = 1 // appearance 模块未就绪
+)
+
+// Enum value maps for SkinListResp_Code.
+var (
+	SkinListResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+		1: "MODULE_NOT_READY",
+	}
+	SkinListResp_Code_value = map[string]int32{
+		"SUCCESS":          0,
+		"MODULE_NOT_READY": 1,
+	}
+)
+
+func (x SkinListResp_Code) Enum() *SkinListResp_Code {
+	p := new(SkinListResp_Code)
+	*p = x
+	return p
+}
+
+func (x SkinListResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SkinListResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_logic_v1_logic_proto_enumTypes[14].Descriptor()
+}
+
+func (SkinListResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_logic_v1_logic_proto_enumTypes[14]
+}
+
+func (x SkinListResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SkinListResp_Code.Descriptor instead.
+func (SkinListResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{31, 0}
+}
+
+type SkinSetResp_Code int32
+
+const (
+	SkinSetResp_SUCCESS          SkinSetResp_Code = 0
+	SkinSetResp_NOT_OWNED        SkinSetResp_Code = 1 // 未拥有该形象
+	SkinSetResp_BAD_REQUEST      SkinSetResp_Code = 2 // 参数非法（ID <= 0 / 配置不存在）
+	SkinSetResp_MODULE_NOT_READY SkinSetResp_Code = 3 // appearance 模块未就绪
+)
+
+// Enum value maps for SkinSetResp_Code.
+var (
+	SkinSetResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+		1: "NOT_OWNED",
+		2: "BAD_REQUEST",
+		3: "MODULE_NOT_READY",
+	}
+	SkinSetResp_Code_value = map[string]int32{
+		"SUCCESS":          0,
+		"NOT_OWNED":        1,
+		"BAD_REQUEST":      2,
+		"MODULE_NOT_READY": 3,
+	}
+)
+
+func (x SkinSetResp_Code) Enum() *SkinSetResp_Code {
+	p := new(SkinSetResp_Code)
+	*p = x
+	return p
+}
+
+func (x SkinSetResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SkinSetResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_logic_v1_logic_proto_enumTypes[15].Descriptor()
+}
+
+func (SkinSetResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_logic_v1_logic_proto_enumTypes[15]
+}
+
+func (x SkinSetResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SkinSetResp_Code.Descriptor instead.
+func (SkinSetResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{33, 0}
+}
+
+type AppearanceInfoResp_Code int32
+
+const (
+	AppearanceInfoResp_SUCCESS          AppearanceInfoResp_Code = 0
+	AppearanceInfoResp_MODULE_NOT_READY AppearanceInfoResp_Code = 1 // appearance 模块未就绪
+)
+
+// Enum value maps for AppearanceInfoResp_Code.
+var (
+	AppearanceInfoResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+		1: "MODULE_NOT_READY",
+	}
+	AppearanceInfoResp_Code_value = map[string]int32{
+		"SUCCESS":          0,
+		"MODULE_NOT_READY": 1,
+	}
+)
+
+func (x AppearanceInfoResp_Code) Enum() *AppearanceInfoResp_Code {
+	p := new(AppearanceInfoResp_Code)
+	*p = x
+	return p
+}
+
+func (x AppearanceInfoResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AppearanceInfoResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_logic_v1_logic_proto_enumTypes[16].Descriptor()
+}
+
+func (AppearanceInfoResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_logic_v1_logic_proto_enumTypes[16]
+}
+
+func (x AppearanceInfoResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AppearanceInfoResp_Code.Descriptor instead.
+func (AppearanceInfoResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{34, 0}
 }
 
 // cmd=1 玩家信息请求（无参数）
@@ -1736,6 +2094,740 @@ func (x *ItemDiscardResp) GetRemain() int32 {
 	return 0
 }
 
+// 外观资源拥有项：id + 到期时间（0 表示永久）
+type AppearanceItem struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`                             // 资源 ID（avatar/frame/skin 表）
+	ExpireAt      int64                  `protobuf:"varint,2,opt,name=expire_at,json=expireAt,proto3" json:"expire_at,omitempty"` // 到期时间（unix 秒）；0 = 永久
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AppearanceItem) Reset() {
+	*x = AppearanceItem{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppearanceItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppearanceItem) ProtoMessage() {}
+
+func (x *AppearanceItem) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppearanceItem.ProtoReflect.Descriptor instead.
+func (*AppearanceItem) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *AppearanceItem) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *AppearanceItem) GetExpireAt() int64 {
+	if x != nil {
+		return x.ExpireAt
+	}
+	return 0
+}
+
+// cmd=21 头像列表请求（appearance 模块）
+type AvatarListReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AvatarListReq) Reset() {
+	*x = AvatarListReq{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AvatarListReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AvatarListReq) ProtoMessage() {}
+
+func (x *AvatarListReq) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AvatarListReq.ProtoReflect.Descriptor instead.
+func (*AvatarListReq) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{22}
+}
+
+// cmd=21 响应（msg_type=RESP）
+type AvatarListResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          AvatarListResp_Code    `protobuf:"varint,1,opt,name=code,proto3,enum=logic.v1.AvatarListResp_Code" json:"code,omitempty"` // 业务码：0 成功
+	Equipped      int64                  `protobuf:"varint,2,opt,name=equipped,proto3" json:"equipped,omitempty"`                           // 当前穿戴的头像 ID（未穿戴/已过期为 0）
+	Owned         []*AppearanceItem      `protobuf:"bytes,3,rep,name=owned,proto3" json:"owned,omitempty"`                                  // 拥有列表（已过滤过期项）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AvatarListResp) Reset() {
+	*x = AvatarListResp{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AvatarListResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AvatarListResp) ProtoMessage() {}
+
+func (x *AvatarListResp) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AvatarListResp.ProtoReflect.Descriptor instead.
+func (*AvatarListResp) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *AvatarListResp) GetCode() AvatarListResp_Code {
+	if x != nil {
+		return x.Code
+	}
+	return AvatarListResp_SUCCESS
+}
+
+func (x *AvatarListResp) GetEquipped() int64 {
+	if x != nil {
+		return x.Equipped
+	}
+	return 0
+}
+
+func (x *AvatarListResp) GetOwned() []*AppearanceItem {
+	if x != nil {
+		return x.Owned
+	}
+	return nil
+}
+
+// cmd=22 设置头像请求（appearance 模块）
+type AvatarSetReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AvatarId      int64                  `protobuf:"varint,1,opt,name=avatar_id,json=avatarId,proto3" json:"avatar_id,omitempty"` // 目标头像 ID（必须已拥有）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AvatarSetReq) Reset() {
+	*x = AvatarSetReq{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AvatarSetReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AvatarSetReq) ProtoMessage() {}
+
+func (x *AvatarSetReq) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AvatarSetReq.ProtoReflect.Descriptor instead.
+func (*AvatarSetReq) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *AvatarSetReq) GetAvatarId() int64 {
+	if x != nil {
+		return x.AvatarId
+	}
+	return 0
+}
+
+// cmd=22 响应（msg_type=RESP）
+type AvatarSetResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          AvatarSetResp_Code     `protobuf:"varint,1,opt,name=code,proto3,enum=logic.v1.AvatarSetResp_Code" json:"code,omitempty"` // 业务码：0 成功；非 0 失败
+	AvatarId      int64                  `protobuf:"varint,2,opt,name=avatar_id,json=avatarId,proto3" json:"avatar_id,omitempty"`          // 设置的 ID（失败也回显，便于客户端定位）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AvatarSetResp) Reset() {
+	*x = AvatarSetResp{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AvatarSetResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AvatarSetResp) ProtoMessage() {}
+
+func (x *AvatarSetResp) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AvatarSetResp.ProtoReflect.Descriptor instead.
+func (*AvatarSetResp) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *AvatarSetResp) GetCode() AvatarSetResp_Code {
+	if x != nil {
+		return x.Code
+	}
+	return AvatarSetResp_SUCCESS
+}
+
+func (x *AvatarSetResp) GetAvatarId() int64 {
+	if x != nil {
+		return x.AvatarId
+	}
+	return 0
+}
+
+// cmd=23 头像框列表请求（appearance 模块）
+type FrameListReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FrameListReq) Reset() {
+	*x = FrameListReq{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FrameListReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FrameListReq) ProtoMessage() {}
+
+func (x *FrameListReq) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FrameListReq.ProtoReflect.Descriptor instead.
+func (*FrameListReq) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{26}
+}
+
+// cmd=23 响应（msg_type=RESP）
+type FrameListResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          FrameListResp_Code     `protobuf:"varint,1,opt,name=code,proto3,enum=logic.v1.FrameListResp_Code" json:"code,omitempty"` // 业务码：0 成功
+	Equipped      int64                  `protobuf:"varint,2,opt,name=equipped,proto3" json:"equipped,omitempty"`                          // 当前穿戴的头像框 ID（未穿戴/已过期为 0）
+	Owned         []*AppearanceItem      `protobuf:"bytes,3,rep,name=owned,proto3" json:"owned,omitempty"`                                 // 拥有列表（已过滤过期项）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FrameListResp) Reset() {
+	*x = FrameListResp{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FrameListResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FrameListResp) ProtoMessage() {}
+
+func (x *FrameListResp) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FrameListResp.ProtoReflect.Descriptor instead.
+func (*FrameListResp) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *FrameListResp) GetCode() FrameListResp_Code {
+	if x != nil {
+		return x.Code
+	}
+	return FrameListResp_SUCCESS
+}
+
+func (x *FrameListResp) GetEquipped() int64 {
+	if x != nil {
+		return x.Equipped
+	}
+	return 0
+}
+
+func (x *FrameListResp) GetOwned() []*AppearanceItem {
+	if x != nil {
+		return x.Owned
+	}
+	return nil
+}
+
+// cmd=24 设置头像框请求（appearance 模块）
+type FrameSetReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FrameId       int64                  `protobuf:"varint,1,opt,name=frame_id,json=frameId,proto3" json:"frame_id,omitempty"` // 目标头像框 ID（必须已拥有）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FrameSetReq) Reset() {
+	*x = FrameSetReq{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FrameSetReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FrameSetReq) ProtoMessage() {}
+
+func (x *FrameSetReq) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FrameSetReq.ProtoReflect.Descriptor instead.
+func (*FrameSetReq) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *FrameSetReq) GetFrameId() int64 {
+	if x != nil {
+		return x.FrameId
+	}
+	return 0
+}
+
+// cmd=24 响应（msg_type=RESP）
+type FrameSetResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          FrameSetResp_Code      `protobuf:"varint,1,opt,name=code,proto3,enum=logic.v1.FrameSetResp_Code" json:"code,omitempty"` // 业务码：0 成功；非 0 失败
+	FrameId       int64                  `protobuf:"varint,2,opt,name=frame_id,json=frameId,proto3" json:"frame_id,omitempty"`            // 设置的 ID（失败也回显）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FrameSetResp) Reset() {
+	*x = FrameSetResp{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FrameSetResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FrameSetResp) ProtoMessage() {}
+
+func (x *FrameSetResp) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FrameSetResp.ProtoReflect.Descriptor instead.
+func (*FrameSetResp) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *FrameSetResp) GetCode() FrameSetResp_Code {
+	if x != nil {
+		return x.Code
+	}
+	return FrameSetResp_SUCCESS
+}
+
+func (x *FrameSetResp) GetFrameId() int64 {
+	if x != nil {
+		return x.FrameId
+	}
+	return 0
+}
+
+// cmd=25 形象列表请求（appearance 模块）
+type SkinListReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SkinListReq) Reset() {
+	*x = SkinListReq{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkinListReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkinListReq) ProtoMessage() {}
+
+func (x *SkinListReq) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SkinListReq.ProtoReflect.Descriptor instead.
+func (*SkinListReq) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{30}
+}
+
+// cmd=25 响应（msg_type=RESP）
+type SkinListResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          SkinListResp_Code      `protobuf:"varint,1,opt,name=code,proto3,enum=logic.v1.SkinListResp_Code" json:"code,omitempty"` // 业务码：0 成功
+	Equipped      int64                  `protobuf:"varint,2,opt,name=equipped,proto3" json:"equipped,omitempty"`                         // 当前穿戴的形象 ID（未穿戴/已过期为 0）
+	Owned         []*AppearanceItem      `protobuf:"bytes,3,rep,name=owned,proto3" json:"owned,omitempty"`                                // 拥有列表（已过滤过期项）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SkinListResp) Reset() {
+	*x = SkinListResp{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkinListResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkinListResp) ProtoMessage() {}
+
+func (x *SkinListResp) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SkinListResp.ProtoReflect.Descriptor instead.
+func (*SkinListResp) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *SkinListResp) GetCode() SkinListResp_Code {
+	if x != nil {
+		return x.Code
+	}
+	return SkinListResp_SUCCESS
+}
+
+func (x *SkinListResp) GetEquipped() int64 {
+	if x != nil {
+		return x.Equipped
+	}
+	return 0
+}
+
+func (x *SkinListResp) GetOwned() []*AppearanceItem {
+	if x != nil {
+		return x.Owned
+	}
+	return nil
+}
+
+// cmd=26 设置形象请求（appearance 模块）
+type SkinSetReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SkinId        int64                  `protobuf:"varint,1,opt,name=skin_id,json=skinId,proto3" json:"skin_id,omitempty"` // 目标形象 ID（必须已拥有）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SkinSetReq) Reset() {
+	*x = SkinSetReq{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkinSetReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkinSetReq) ProtoMessage() {}
+
+func (x *SkinSetReq) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SkinSetReq.ProtoReflect.Descriptor instead.
+func (*SkinSetReq) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *SkinSetReq) GetSkinId() int64 {
+	if x != nil {
+		return x.SkinId
+	}
+	return 0
+}
+
+// cmd=26 响应（msg_type=RESP）
+type SkinSetResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          SkinSetResp_Code       `protobuf:"varint,1,opt,name=code,proto3,enum=logic.v1.SkinSetResp_Code" json:"code,omitempty"` // 业务码：0 成功；非 0 失败
+	SkinId        int64                  `protobuf:"varint,2,opt,name=skin_id,json=skinId,proto3" json:"skin_id,omitempty"`              // 设置的 ID（失败也回显）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SkinSetResp) Reset() {
+	*x = SkinSetResp{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkinSetResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkinSetResp) ProtoMessage() {}
+
+func (x *SkinSetResp) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SkinSetResp.ProtoReflect.Descriptor instead.
+func (*SkinSetResp) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *SkinSetResp) GetCode() SkinSetResp_Code {
+	if x != nil {
+		return x.Code
+	}
+	return SkinSetResp_SUCCESS
+}
+
+func (x *SkinSetResp) GetSkinId() int64 {
+	if x != nil {
+		return x.SkinId
+	}
+	return 0
+}
+
+// 登录数据（EnterGameResp.modules["appearance"]）：当前穿戴 + 全部资源拥有列表
+type AppearanceInfoResp struct {
+	state          protoimpl.MessageState  `protogen:"open.v1"`
+	Code           AppearanceInfoResp_Code `protobuf:"varint,1,opt,name=code,proto3,enum=logic.v1.AppearanceInfoResp_Code" json:"code,omitempty"`     // 业务码：0 成功
+	AvatarEquipped int64                   `protobuf:"varint,2,opt,name=avatar_equipped,json=avatarEquipped,proto3" json:"avatar_equipped,omitempty"` // 当前头像 ID
+	AvatarOwned    []*AppearanceItem       `protobuf:"bytes,3,rep,name=avatar_owned,json=avatarOwned,proto3" json:"avatar_owned,omitempty"`           // 头像拥有列表（已过滤过期项）
+	FrameEquipped  int64                   `protobuf:"varint,4,opt,name=frame_equipped,json=frameEquipped,proto3" json:"frame_equipped,omitempty"`    // 当前头像框 ID
+	FrameOwned     []*AppearanceItem       `protobuf:"bytes,5,rep,name=frame_owned,json=frameOwned,proto3" json:"frame_owned,omitempty"`              // 头像框拥有列表（已过滤过期项）
+	SkinEquipped   int64                   `protobuf:"varint,6,opt,name=skin_equipped,json=skinEquipped,proto3" json:"skin_equipped,omitempty"`       // 当前形象 ID
+	SkinOwned      []*AppearanceItem       `protobuf:"bytes,7,rep,name=skin_owned,json=skinOwned,proto3" json:"skin_owned,omitempty"`                 // 形象拥有列表（已过滤过期项）
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *AppearanceInfoResp) Reset() {
+	*x = AppearanceInfoResp{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppearanceInfoResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppearanceInfoResp) ProtoMessage() {}
+
+func (x *AppearanceInfoResp) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppearanceInfoResp.ProtoReflect.Descriptor instead.
+func (*AppearanceInfoResp) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *AppearanceInfoResp) GetCode() AppearanceInfoResp_Code {
+	if x != nil {
+		return x.Code
+	}
+	return AppearanceInfoResp_SUCCESS
+}
+
+func (x *AppearanceInfoResp) GetAvatarEquipped() int64 {
+	if x != nil {
+		return x.AvatarEquipped
+	}
+	return 0
+}
+
+func (x *AppearanceInfoResp) GetAvatarOwned() []*AppearanceItem {
+	if x != nil {
+		return x.AvatarOwned
+	}
+	return nil
+}
+
+func (x *AppearanceInfoResp) GetFrameEquipped() int64 {
+	if x != nil {
+		return x.FrameEquipped
+	}
+	return 0
+}
+
+func (x *AppearanceInfoResp) GetFrameOwned() []*AppearanceItem {
+	if x != nil {
+		return x.FrameOwned
+	}
+	return nil
+}
+
+func (x *AppearanceInfoResp) GetSkinEquipped() int64 {
+	if x != nil {
+		return x.SkinEquipped
+	}
+	return 0
+}
+
+func (x *AppearanceInfoResp) GetSkinOwned() []*AppearanceItem {
+	if x != nil {
+		return x.SkinOwned
+	}
+	return nil
+}
+
 var File_api_proto_logic_v1_logic_proto protoreflect.FileDescriptor
 
 const file_api_proto_logic_v1_logic_proto_rawDesc = "" +
@@ -1852,7 +2944,78 @@ const file_api_proto_logic_v1_logic_proto_rawDesc = "" +
 	"\x0eITEM_NOT_FOUND\x10\x01\x12\x0e\n" +
 	"\n" +
 	"NOT_ENOUGH\x10\x02\x12\x14\n" +
-	"\x10MODULE_NOT_READY\x10\x03*\xc4\x01\n" +
+	"\x10MODULE_NOT_READY\x10\x03\"=\n" +
+	"\x0eAppearanceItem\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
+	"\texpire_at\x18\x02 \x01(\x03R\bexpireAt\"\x0f\n" +
+	"\rAvatarListReq\"\xba\x01\n" +
+	"\x0eAvatarListResp\x121\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x1d.logic.v1.AvatarListResp.CodeR\x04code\x12\x1a\n" +
+	"\bequipped\x18\x02 \x01(\x03R\bequipped\x12.\n" +
+	"\x05owned\x18\x03 \x03(\v2\x18.logic.v1.AppearanceItemR\x05owned\")\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\x12\x14\n" +
+	"\x10MODULE_NOT_READY\x10\x01\"+\n" +
+	"\fAvatarSetReq\x12\x1b\n" +
+	"\tavatar_id\x18\x01 \x01(\x03R\bavatarId\"\xa9\x01\n" +
+	"\rAvatarSetResp\x120\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x1c.logic.v1.AvatarSetResp.CodeR\x04code\x12\x1b\n" +
+	"\tavatar_id\x18\x02 \x01(\x03R\bavatarId\"I\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\x12\r\n" +
+	"\tNOT_OWNED\x10\x01\x12\x0f\n" +
+	"\vBAD_REQUEST\x10\x02\x12\x14\n" +
+	"\x10MODULE_NOT_READY\x10\x03\"\x0e\n" +
+	"\fFrameListReq\"\xb8\x01\n" +
+	"\rFrameListResp\x120\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x1c.logic.v1.FrameListResp.CodeR\x04code\x12\x1a\n" +
+	"\bequipped\x18\x02 \x01(\x03R\bequipped\x12.\n" +
+	"\x05owned\x18\x03 \x03(\v2\x18.logic.v1.AppearanceItemR\x05owned\")\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\x12\x14\n" +
+	"\x10MODULE_NOT_READY\x10\x01\"(\n" +
+	"\vFrameSetReq\x12\x19\n" +
+	"\bframe_id\x18\x01 \x01(\x03R\aframeId\"\xa5\x01\n" +
+	"\fFrameSetResp\x12/\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x1b.logic.v1.FrameSetResp.CodeR\x04code\x12\x19\n" +
+	"\bframe_id\x18\x02 \x01(\x03R\aframeId\"I\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\x12\r\n" +
+	"\tNOT_OWNED\x10\x01\x12\x0f\n" +
+	"\vBAD_REQUEST\x10\x02\x12\x14\n" +
+	"\x10MODULE_NOT_READY\x10\x03\"\r\n" +
+	"\vSkinListReq\"\xb6\x01\n" +
+	"\fSkinListResp\x12/\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x1b.logic.v1.SkinListResp.CodeR\x04code\x12\x1a\n" +
+	"\bequipped\x18\x02 \x01(\x03R\bequipped\x12.\n" +
+	"\x05owned\x18\x03 \x03(\v2\x18.logic.v1.AppearanceItemR\x05owned\")\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\x12\x14\n" +
+	"\x10MODULE_NOT_READY\x10\x01\"%\n" +
+	"\n" +
+	"SkinSetReq\x12\x17\n" +
+	"\askin_id\x18\x01 \x01(\x03R\x06skinId\"\xa1\x01\n" +
+	"\vSkinSetResp\x12.\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x1a.logic.v1.SkinSetResp.CodeR\x04code\x12\x17\n" +
+	"\askin_id\x18\x02 \x01(\x03R\x06skinId\"I\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\x12\r\n" +
+	"\tNOT_OWNED\x10\x01\x12\x0f\n" +
+	"\vBAD_REQUEST\x10\x02\x12\x14\n" +
+	"\x10MODULE_NOT_READY\x10\x03\"\x9c\x03\n" +
+	"\x12AppearanceInfoResp\x125\n" +
+	"\x04code\x18\x01 \x01(\x0e2!.logic.v1.AppearanceInfoResp.CodeR\x04code\x12'\n" +
+	"\x0favatar_equipped\x18\x02 \x01(\x03R\x0eavatarEquipped\x12;\n" +
+	"\favatar_owned\x18\x03 \x03(\v2\x18.logic.v1.AppearanceItemR\vavatarOwned\x12%\n" +
+	"\x0eframe_equipped\x18\x04 \x01(\x03R\rframeEquipped\x129\n" +
+	"\vframe_owned\x18\x05 \x03(\v2\x18.logic.v1.AppearanceItemR\n" +
+	"frameOwned\x12#\n" +
+	"\rskin_equipped\x18\x06 \x01(\x03R\fskinEquipped\x127\n" +
+	"\n" +
+	"skin_owned\x18\a \x03(\v2\x18.logic.v1.AppearanceItemR\tskinOwned\")\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\x12\x14\n" +
+	"\x10MODULE_NOT_READY\x10\x01*\xb9\x02\n" +
 	"\x03Cmd\x12\x13\n" +
 	"\x0fCMD_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fCMD_PLAYER_INFO\x10\x01\x12\f\n" +
@@ -1863,7 +3026,13 @@ const file_api_proto_logic_v1_logic_proto_rawDesc = "" +
 	"\x11CMD_RELOAD_CONFIG\x10\x06\x12\x10\n" +
 	"\fCMD_BAG_LIST\x10\v\x12\x10\n" +
 	"\fCMD_ITEM_USE\x10\f\x12\x14\n" +
-	"\x10CMD_ITEM_DISCARD\x10\rB\x18Z\x16./api/logic/v1;logicv1b\x06proto3"
+	"\x10CMD_ITEM_DISCARD\x10\r\x12\x13\n" +
+	"\x0fCMD_AVATAR_LIST\x10\x15\x12\x12\n" +
+	"\x0eCMD_AVATAR_SET\x10\x16\x12\x12\n" +
+	"\x0eCMD_FRAME_LIST\x10\x17\x12\x11\n" +
+	"\rCMD_FRAME_SET\x10\x18\x12\x11\n" +
+	"\rCMD_SKIN_LIST\x10\x19\x12\x10\n" +
+	"\fCMD_SKIN_SET\x10\x1aB\x18Z\x16./api/logic/v1;logicv1b\x06proto3"
 
 var (
 	file_api_proto_logic_v1_logic_proto_rawDescOnce sync.Once
@@ -1877,61 +3046,95 @@ func file_api_proto_logic_v1_logic_proto_rawDescGZIP() []byte {
 	return file_api_proto_logic_v1_logic_proto_rawDescData
 }
 
-var file_api_proto_logic_v1_logic_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
-var file_api_proto_logic_v1_logic_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_api_proto_logic_v1_logic_proto_enumTypes = make([]protoimpl.EnumInfo, 17)
+var file_api_proto_logic_v1_logic_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
 var file_api_proto_logic_v1_logic_proto_goTypes = []any{
-	(Cmd)(0),                   // 0: logic.v1.Cmd
-	(PlayerInfoResp_Code)(0),   // 1: logic.v1.PlayerInfoResp.Code
-	(EchoResp_Code)(0),         // 2: logic.v1.EchoResp.Code
-	(ProbeResp_Code)(0),        // 3: logic.v1.ProbeResp.Code
-	(EnterGameResp_Code)(0),    // 4: logic.v1.EnterGameResp.Code
-	(BagListResp_Code)(0),      // 5: logic.v1.BagListResp.Code
-	(TaskListResp_Code)(0),     // 6: logic.v1.TaskListResp.Code
-	(ReloadConfigResp_Code)(0), // 7: logic.v1.ReloadConfigResp.Code
-	(ItemUseResp_Code)(0),      // 8: logic.v1.ItemUseResp.Code
-	(ItemDiscardResp_Code)(0),  // 9: logic.v1.ItemDiscardResp.Code
-	(*PlayerInfoReq)(nil),      // 10: logic.v1.PlayerInfoReq
-	(*PlayerInfoResp)(nil),     // 11: logic.v1.PlayerInfoResp
-	(*BagItem)(nil),            // 12: logic.v1.BagItem
-	(*EchoReq)(nil),            // 13: logic.v1.EchoReq
-	(*EchoResp)(nil),           // 14: logic.v1.EchoResp
-	(*ProbeReq)(nil),           // 15: logic.v1.ProbeReq
-	(*ProbeResp)(nil),          // 16: logic.v1.ProbeResp
-	(*EnterGameReq)(nil),       // 17: logic.v1.EnterGameReq
-	(*EnterGameResp)(nil),      // 18: logic.v1.EnterGameResp
-	(*PlayerAttrResp)(nil),     // 19: logic.v1.PlayerAttrResp
-	(*BagListReq)(nil),         // 20: logic.v1.BagListReq
-	(*BagListResp)(nil),        // 21: logic.v1.BagListResp
-	(*TaskListReq)(nil),        // 22: logic.v1.TaskListReq
-	(*TaskListResp)(nil),       // 23: logic.v1.TaskListResp
-	(*TaskInfo)(nil),           // 24: logic.v1.TaskInfo
-	(*ReloadConfigReq)(nil),    // 25: logic.v1.ReloadConfigReq
-	(*ReloadConfigResp)(nil),   // 26: logic.v1.ReloadConfigResp
-	(*ItemUseReq)(nil),         // 27: logic.v1.ItemUseReq
-	(*ItemUseResp)(nil),        // 28: logic.v1.ItemUseResp
-	(*ItemDiscardReq)(nil),     // 29: logic.v1.ItemDiscardReq
-	(*ItemDiscardResp)(nil),    // 30: logic.v1.ItemDiscardResp
-	nil,                        // 31: logic.v1.EnterGameResp.ModulesEntry
+	(Cmd)(0),                     // 0: logic.v1.Cmd
+	(PlayerInfoResp_Code)(0),     // 1: logic.v1.PlayerInfoResp.Code
+	(EchoResp_Code)(0),           // 2: logic.v1.EchoResp.Code
+	(ProbeResp_Code)(0),          // 3: logic.v1.ProbeResp.Code
+	(EnterGameResp_Code)(0),      // 4: logic.v1.EnterGameResp.Code
+	(BagListResp_Code)(0),        // 5: logic.v1.BagListResp.Code
+	(TaskListResp_Code)(0),       // 6: logic.v1.TaskListResp.Code
+	(ReloadConfigResp_Code)(0),   // 7: logic.v1.ReloadConfigResp.Code
+	(ItemUseResp_Code)(0),        // 8: logic.v1.ItemUseResp.Code
+	(ItemDiscardResp_Code)(0),    // 9: logic.v1.ItemDiscardResp.Code
+	(AvatarListResp_Code)(0),     // 10: logic.v1.AvatarListResp.Code
+	(AvatarSetResp_Code)(0),      // 11: logic.v1.AvatarSetResp.Code
+	(FrameListResp_Code)(0),      // 12: logic.v1.FrameListResp.Code
+	(FrameSetResp_Code)(0),       // 13: logic.v1.FrameSetResp.Code
+	(SkinListResp_Code)(0),       // 14: logic.v1.SkinListResp.Code
+	(SkinSetResp_Code)(0),        // 15: logic.v1.SkinSetResp.Code
+	(AppearanceInfoResp_Code)(0), // 16: logic.v1.AppearanceInfoResp.Code
+	(*PlayerInfoReq)(nil),        // 17: logic.v1.PlayerInfoReq
+	(*PlayerInfoResp)(nil),       // 18: logic.v1.PlayerInfoResp
+	(*BagItem)(nil),              // 19: logic.v1.BagItem
+	(*EchoReq)(nil),              // 20: logic.v1.EchoReq
+	(*EchoResp)(nil),             // 21: logic.v1.EchoResp
+	(*ProbeReq)(nil),             // 22: logic.v1.ProbeReq
+	(*ProbeResp)(nil),            // 23: logic.v1.ProbeResp
+	(*EnterGameReq)(nil),         // 24: logic.v1.EnterGameReq
+	(*EnterGameResp)(nil),        // 25: logic.v1.EnterGameResp
+	(*PlayerAttrResp)(nil),       // 26: logic.v1.PlayerAttrResp
+	(*BagListReq)(nil),           // 27: logic.v1.BagListReq
+	(*BagListResp)(nil),          // 28: logic.v1.BagListResp
+	(*TaskListReq)(nil),          // 29: logic.v1.TaskListReq
+	(*TaskListResp)(nil),         // 30: logic.v1.TaskListResp
+	(*TaskInfo)(nil),             // 31: logic.v1.TaskInfo
+	(*ReloadConfigReq)(nil),      // 32: logic.v1.ReloadConfigReq
+	(*ReloadConfigResp)(nil),     // 33: logic.v1.ReloadConfigResp
+	(*ItemUseReq)(nil),           // 34: logic.v1.ItemUseReq
+	(*ItemUseResp)(nil),          // 35: logic.v1.ItemUseResp
+	(*ItemDiscardReq)(nil),       // 36: logic.v1.ItemDiscardReq
+	(*ItemDiscardResp)(nil),      // 37: logic.v1.ItemDiscardResp
+	(*AppearanceItem)(nil),       // 38: logic.v1.AppearanceItem
+	(*AvatarListReq)(nil),        // 39: logic.v1.AvatarListReq
+	(*AvatarListResp)(nil),       // 40: logic.v1.AvatarListResp
+	(*AvatarSetReq)(nil),         // 41: logic.v1.AvatarSetReq
+	(*AvatarSetResp)(nil),        // 42: logic.v1.AvatarSetResp
+	(*FrameListReq)(nil),         // 43: logic.v1.FrameListReq
+	(*FrameListResp)(nil),        // 44: logic.v1.FrameListResp
+	(*FrameSetReq)(nil),          // 45: logic.v1.FrameSetReq
+	(*FrameSetResp)(nil),         // 46: logic.v1.FrameSetResp
+	(*SkinListReq)(nil),          // 47: logic.v1.SkinListReq
+	(*SkinListResp)(nil),         // 48: logic.v1.SkinListResp
+	(*SkinSetReq)(nil),           // 49: logic.v1.SkinSetReq
+	(*SkinSetResp)(nil),          // 50: logic.v1.SkinSetResp
+	(*AppearanceInfoResp)(nil),   // 51: logic.v1.AppearanceInfoResp
+	nil,                          // 52: logic.v1.EnterGameResp.ModulesEntry
 }
 var file_api_proto_logic_v1_logic_proto_depIdxs = []int32{
 	1,  // 0: logic.v1.PlayerInfoResp.code:type_name -> logic.v1.PlayerInfoResp.Code
-	12, // 1: logic.v1.PlayerInfoResp.bag:type_name -> logic.v1.BagItem
+	19, // 1: logic.v1.PlayerInfoResp.bag:type_name -> logic.v1.BagItem
 	2,  // 2: logic.v1.EchoResp.code:type_name -> logic.v1.EchoResp.Code
 	3,  // 3: logic.v1.ProbeResp.code:type_name -> logic.v1.ProbeResp.Code
 	4,  // 4: logic.v1.EnterGameResp.code:type_name -> logic.v1.EnterGameResp.Code
-	31, // 5: logic.v1.EnterGameResp.modules:type_name -> logic.v1.EnterGameResp.ModulesEntry
+	52, // 5: logic.v1.EnterGameResp.modules:type_name -> logic.v1.EnterGameResp.ModulesEntry
 	5,  // 6: logic.v1.BagListResp.code:type_name -> logic.v1.BagListResp.Code
-	12, // 7: logic.v1.BagListResp.items:type_name -> logic.v1.BagItem
+	19, // 7: logic.v1.BagListResp.items:type_name -> logic.v1.BagItem
 	6,  // 8: logic.v1.TaskListResp.code:type_name -> logic.v1.TaskListResp.Code
-	24, // 9: logic.v1.TaskListResp.tasks:type_name -> logic.v1.TaskInfo
+	31, // 9: logic.v1.TaskListResp.tasks:type_name -> logic.v1.TaskInfo
 	7,  // 10: logic.v1.ReloadConfigResp.code:type_name -> logic.v1.ReloadConfigResp.Code
 	8,  // 11: logic.v1.ItemUseResp.code:type_name -> logic.v1.ItemUseResp.Code
 	9,  // 12: logic.v1.ItemDiscardResp.code:type_name -> logic.v1.ItemDiscardResp.Code
-	13, // [13:13] is the sub-list for method output_type
-	13, // [13:13] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	10, // 13: logic.v1.AvatarListResp.code:type_name -> logic.v1.AvatarListResp.Code
+	38, // 14: logic.v1.AvatarListResp.owned:type_name -> logic.v1.AppearanceItem
+	11, // 15: logic.v1.AvatarSetResp.code:type_name -> logic.v1.AvatarSetResp.Code
+	12, // 16: logic.v1.FrameListResp.code:type_name -> logic.v1.FrameListResp.Code
+	38, // 17: logic.v1.FrameListResp.owned:type_name -> logic.v1.AppearanceItem
+	13, // 18: logic.v1.FrameSetResp.code:type_name -> logic.v1.FrameSetResp.Code
+	14, // 19: logic.v1.SkinListResp.code:type_name -> logic.v1.SkinListResp.Code
+	38, // 20: logic.v1.SkinListResp.owned:type_name -> logic.v1.AppearanceItem
+	15, // 21: logic.v1.SkinSetResp.code:type_name -> logic.v1.SkinSetResp.Code
+	16, // 22: logic.v1.AppearanceInfoResp.code:type_name -> logic.v1.AppearanceInfoResp.Code
+	38, // 23: logic.v1.AppearanceInfoResp.avatar_owned:type_name -> logic.v1.AppearanceItem
+	38, // 24: logic.v1.AppearanceInfoResp.frame_owned:type_name -> logic.v1.AppearanceItem
+	38, // 25: logic.v1.AppearanceInfoResp.skin_owned:type_name -> logic.v1.AppearanceItem
+	26, // [26:26] is the sub-list for method output_type
+	26, // [26:26] is the sub-list for method input_type
+	26, // [26:26] is the sub-list for extension type_name
+	26, // [26:26] is the sub-list for extension extendee
+	0,  // [0:26] is the sub-list for field type_name
 }
 
 func init() { file_api_proto_logic_v1_logic_proto_init() }
@@ -1944,8 +3147,8 @@ func file_api_proto_logic_v1_logic_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_proto_logic_v1_logic_proto_rawDesc), len(file_api_proto_logic_v1_logic_proto_rawDesc)),
-			NumEnums:      10,
-			NumMessages:   22,
+			NumEnums:      17,
+			NumMessages:   36,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -47,11 +47,13 @@ common,cmd/MsgType,MSG_TYPE_RESP=2,,,,响应：服务端 -> 客户端，对应�
 common,cmd/MsgType,MSG_TYPE_NOTIFY=3,,,,通知：服务端主动 -> 客户端，无对应请求
 common,cmd/MsgType,MSG_TYPE_PING=4,,,,心跳
 common,cmd/MsgType,MSG_TYPE_PONG=5,,,,心跳回包
+common,msg/KickPlayerReq,player_id,Req,int64,,断线的玩家 ID
 common,msg/GatePushReq,player_id,Req,int64,,目标玩家 ID（gate 按会话绑定推送）
 common,msg/GatePushReq,cmd,Req,uint32,,协议号（原样带到客户端帧，客户端据此匹配）
 common,msg/GatePushReq,body,Req,bytes,,业务消息体
 common,msg/GatePushReq,msg_type,Req,MsgType,,RESP（请求响应）/ NOTIFY（主动通知）；gate 原样透传到客户端帧
 common,msg/GatePushReq,seq,Req,string,,请求上下文标识（transId）：RESP 推送时原样带回客户端帧，便于请求-响应匹配
+common,msg/KickPlayerResp,error_code,Resp,int32,,0 成功；非 0 失败
 common,msg/GatePushResp,error_code,Resp,int32,,0 成功；非 0 失败（如玩家不在线）
 common,msg/GatePushResp,msg,Resp,string,,提示信息
 common,msg/GateClientMsg,version,Frame,uint32,,
@@ -84,6 +86,12 @@ logic.v1,cmd/Cmd,CMD_RELOAD_CONFIG=6,,,,配置热刷新（GM）：从 luoan-conf
 logic.v1,cmd/Cmd,CMD_BAG_LIST=11,,,,背包列表（bag 模块注册）
 logic.v1,cmd/Cmd,CMD_ITEM_USE=12,,,,道具使用（bag 模块注册）
 logic.v1,cmd/Cmd,CMD_ITEM_DISCARD=13,,,,道具销毁（bag 模块注册）
+logic.v1,cmd/Cmd,CMD_AVATAR_LIST=21,,,,头像列表（appearance 模块注册）
+logic.v1,cmd/Cmd,CMD_AVATAR_SET=22,,,,设置头像（appearance 模块注册）
+logic.v1,cmd/Cmd,CMD_FRAME_LIST=23,,,,头像框列表（appearance 模块注册）
+logic.v1,cmd/Cmd,CMD_FRAME_SET=24,,,,设置头像框（appearance 模块注册）
+logic.v1,cmd/Cmd,CMD_SKIN_LIST=25,,,,形象列表（appearance 模块注册）
+logic.v1,cmd/Cmd,CMD_SKIN_SET=26,,,,设置形象（appearance 模块注册）
 logic.v1,msg/EchoReq,text,Req,string,,待回显内容
 logic.v1,msg/ProbeReq,body,Req,string,,探测内容，任意字符串
 logic.v1,msg/ReloadConfigReq,tables,Req,repeated string,,要刷新的表名（item/init_bag/task/level_attr...）
@@ -91,6 +99,9 @@ logic.v1,msg/ItemUseReq,item_id,Req,int64,,道具 ID（item 表）
 logic.v1,msg/ItemUseReq,count,Req,int32,,使用数量（默认 1）
 logic.v1,msg/ItemDiscardReq,item_id,Req,int64,,道具 ID（item 表）
 logic.v1,msg/ItemDiscardReq,count,Req,int32,,销毁数量（默认 1）
+logic.v1,msg/AvatarSetReq,avatar_id,Req,int64,,目标头像 ID（必须已拥有）
+logic.v1,msg/FrameSetReq,frame_id,Req,int64,,目标头像框 ID（必须已拥有）
+logic.v1,msg/SkinSetReq,skin_id,Req,int64,,目标形象 ID（必须已拥有）
 logic.v1,msg/PlayerInfoResp,code,Resp,Code,,业务码：0 成功
 logic.v1,msg/PlayerInfoResp,player_id,Resp,int64,,玩家 ID
 logic.v1,msg/PlayerInfoResp,name,Resp,string,,玩家名（内存数据）
@@ -129,6 +140,28 @@ logic.v1,msg/ItemDiscardResp,code,Resp,Code,,业务码：0 成功；非 0 失败
 logic.v1,msg/ItemDiscardResp,msg,Resp,string,,提示信息
 logic.v1,msg/ItemDiscardResp,item_id,Resp,int64,,道具 ID
 logic.v1,msg/ItemDiscardResp,remain,Resp,int32,,销毁后剩余数量（堆叠为空时返回 0）
+logic.v1,msg/AvatarListResp,code,Resp,Code,,业务码：0 成功
+logic.v1,msg/AvatarListResp,equipped,Resp,int64,,当前穿戴的头像 ID（未穿戴/已过期为 0）
+logic.v1,msg/AvatarListResp,owned,Resp,repeated AppearanceItem,,拥有列表（已过滤过期项）
+logic.v1,msg/AvatarSetResp,code,Resp,Code,,业务码：0 成功；非 0 失败
+logic.v1,msg/AvatarSetResp,avatar_id,Resp,int64,,设置的 ID（失败也回显，便于客户端定位）
+logic.v1,msg/FrameListResp,code,Resp,Code,,业务码：0 成功
+logic.v1,msg/FrameListResp,equipped,Resp,int64,,当前穿戴的头像框 ID（未穿戴/已过期为 0）
+logic.v1,msg/FrameListResp,owned,Resp,repeated AppearanceItem,,拥有列表（已过滤过期项）
+logic.v1,msg/FrameSetResp,code,Resp,Code,,业务码：0 成功；非 0 失败
+logic.v1,msg/FrameSetResp,frame_id,Resp,int64,,设置的 ID（失败也回显）
+logic.v1,msg/SkinListResp,code,Resp,Code,,业务码：0 成功
+logic.v1,msg/SkinListResp,equipped,Resp,int64,,当前穿戴的形象 ID（未穿戴/已过期为 0）
+logic.v1,msg/SkinListResp,owned,Resp,repeated AppearanceItem,,拥有列表（已过滤过期项）
+logic.v1,msg/SkinSetResp,code,Resp,Code,,业务码：0 成功；非 0 失败
+logic.v1,msg/SkinSetResp,skin_id,Resp,int64,,设置的 ID（失败也回显）
+logic.v1,msg/AppearanceInfoResp,code,Resp,Code,,业务码：0 成功
+logic.v1,msg/AppearanceInfoResp,avatar_equipped,Resp,int64,,当前头像 ID
+logic.v1,msg/AppearanceInfoResp,avatar_owned,Resp,repeated AppearanceItem,,头像拥有列表（已过滤过期项）
+logic.v1,msg/AppearanceInfoResp,frame_equipped,Resp,int64,,当前头像框 ID
+logic.v1,msg/AppearanceInfoResp,frame_owned,Resp,repeated AppearanceItem,,头像框拥有列表（已过滤过期项）
+logic.v1,msg/AppearanceInfoResp,skin_equipped,Resp,int64,,当前形象 ID
+logic.v1,msg/AppearanceInfoResp,skin_owned,Resp,repeated AppearanceItem,,形象拥有列表（已过滤过期项）
 logic.v1,msg/BagItem,item_id,Frame,int64,,道具 ID
 logic.v1,msg/BagItem,name,Frame,string,,道具名（来自策划配置表）
 logic.v1,msg/BagItem,count,Frame,int32,,数量
@@ -139,6 +172,8 @@ logic.v1,msg/TaskInfo,progress,Frame,int32,,当前进度
 logic.v1,msg/TaskInfo,state,Frame,int32,,状态：0 未接 1 进行中 2 已完成未领 3 已领奖
 logic.v1,msg/TaskInfo,reward_item_id,Frame,int64,,奖励道具 ID
 logic.v1,msg/TaskInfo,reward_count,Frame,int32,,奖励数量
+logic.v1,msg/AppearanceItem,id,Frame,int64,,资源 ID（avatar/frame/skin 表）
+logic.v1,msg/AppearanceItem,expire_at,Frame,int64,,到期时间（unix 秒）；0 = 永久
 login.v1,cmd/Cmd,CMD_UNSPECIFIED=0,,,,
 login.v1,cmd/Cmd,CMD_LOGIN=1,,,,账号密码登录
 login.v1,cmd/Cmd,CMD_REGISTER=2,,,,账号密码注册（注册即登录）

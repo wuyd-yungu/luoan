@@ -28,8 +28,8 @@ import (
 
 	"luoan/internal/backend"
 	"luoan/internal/logic/core"
-
 	// 业务模块副作用导入：触发各模块 init 自注册（类型/工厂/协议）
+	_ "luoan/internal/logic/module/appearance"
 	_ "luoan/internal/logic/module/attr"
 	_ "luoan/internal/logic/module/bag"
 	_ "luoan/internal/logic/module/task"

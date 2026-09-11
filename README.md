@@ -142,7 +142,7 @@ luoan/
 │   ├── logic/          # 逻辑服务
 │   │   ├── core/       #   框架核心：玩家容器 + actor 线程 + 生命周期 + 协议注册表 + 登录编排
 │   │   ├── handler/    #   框架协议（每协议一个文件，init 自注册）
-│   │   └── module/     #   业务模块：bag（背包）/ task（任务）/ attr（属性）
+│   │   └── module/     #   业务模块：bag（背包）/ task（任务）/ attr（属性）/ appearance（外观：头像/头像框/形象）
 │   ├── config/         # 策划配置表：启动加载到内存，支持热刷新
 │   ├── token/          # JWT 签发与校验
 │   └── etcd/           # 服务注册 / 发现
