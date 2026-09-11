@@ -139,11 +139,13 @@ func (s *Server) HandleMessage(sess ClientSession, pkt *pb.GateClientMsg) {
 	s.router.HandleMessage(sess, pkt)
 }
 
-// onSessionClose 连接断开回调：清理玩家连接映射与服务绑定
+// onSessionClose 连接断开回调：清理玩家连接映射与服务绑定，
+// 并通知各后端服务该玩家下线（回收玩家内存态）。
 func (s *Server) onSessionClose(sess ClientSession) {
 	if pid := sess.PlayerID(); pid != 0 {
 		s.RemovePlayerConn(pid)
-		s.router.UnbindPlayer(pid)
+		bound := s.router.UnbindPlayer(pid)
+		s.router.NotifyKicked(pid, bound)
 	}
 }
 

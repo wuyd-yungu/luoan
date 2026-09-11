@@ -19,7 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	GateService_Forward_FullMethodName = "/common.GateService/Forward"
+	GateService_Forward_FullMethodName    = "/common.GateService/Forward"
+	GateService_KickPlayer_FullMethodName = "/common.GateService/KickPlayer"
 )
 
 // GateServiceClient is the client API for GateService service.
@@ -29,6 +30,7 @@ const (
 // gate 与后端服务之间的转发通道
 type GateServiceClient interface {
 	Forward(ctx context.Context, in *GateToBackend, opts ...grpc.CallOption) (*BackendToGate, error)
+	KickPlayer(ctx context.Context, in *KickPlayerReq, opts ...grpc.CallOption) (*KickPlayerResp, error)
 }
 
 type gateServiceClient struct {
@@ -49,6 +51,16 @@ func (c *gateServiceClient) Forward(ctx context.Context, in *GateToBackend, opts
 	return out, nil
 }
 
+func (c *gateServiceClient) KickPlayer(ctx context.Context, in *KickPlayerReq, opts ...grpc.CallOption) (*KickPlayerResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(KickPlayerResp)
+	err := c.cc.Invoke(ctx, GateService_KickPlayer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // GateServiceServer is the server API for GateService service.
 // All implementations must embed UnimplementedGateServiceServer
 // for forward compatibility.
@@ -56,6 +68,7 @@ func (c *gateServiceClient) Forward(ctx context.Context, in *GateToBackend, opts
 // gate 与后端服务之间的转发通道
 type GateServiceServer interface {
 	Forward(context.Context, *GateToBackend) (*BackendToGate, error)
+	KickPlayer(context.Context, *KickPlayerReq) (*KickPlayerResp, error)
 	mustEmbedUnimplementedGateServiceServer()
 }
 
@@ -68,6 +81,9 @@ type UnimplementedGateServiceServer struct{}
 
 func (UnimplementedGateServiceServer) Forward(context.Context, *GateToBackend) (*BackendToGate, error) {
 	return nil, status.Error(codes.Unimplemented, "method Forward not implemented")
+}
+func (UnimplementedGateServiceServer) KickPlayer(context.Context, *KickPlayerReq) (*KickPlayerResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method KickPlayer not implemented")
 }
 func (UnimplementedGateServiceServer) mustEmbedUnimplementedGateServiceServer() {}
 func (UnimplementedGateServiceServer) testEmbeddedByValue()                     {}
@@ -108,6 +124,24 @@ func _GateService_Forward_Handler(srv interface{}, ctx context.Context, dec func
 	return interceptor(ctx, in, info, handler)
 }
 
+func _GateService_KickPlayer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(KickPlayerReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GateServiceServer).KickPlayer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GateService_KickPlayer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GateServiceServer).KickPlayer(ctx, req.(*KickPlayerReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // GateService_ServiceDesc is the grpc.ServiceDesc for GateService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -118,6 +152,10 @@ var GateService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Forward",
 			Handler:    _GateService_Forward_Handler,
+		},
+		{
+			MethodName: "KickPlayer",
+			Handler:    _GateService_KickPlayer_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

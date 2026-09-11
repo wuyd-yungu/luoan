@@ -5,7 +5,7 @@ import (
 	"log"
 
 	logicv1 "luoan/api/logic/v1"
-	"luoan/internal/logic/player"
+	"luoan/internal/logic/core"
 )
 
 // CmdItemDiscard 协议号：cmd=13 道具销毁，与 api/proto/logic/v1/logic.proto 枚举一致
@@ -18,12 +18,12 @@ func (itemDiscardHandler) Cmd() uint32 { return CmdItemDiscard }
 func (itemDiscardHandler) NewReq() *logicv1.ItemDiscardReq {
 	return &logicv1.ItemDiscardReq{}
 }
-func (itemDiscardHandler) Handle(ctx context.Context, p *player.Player, req *logicv1.ItemDiscardReq) error {
+func (itemDiscardHandler) Handle(ctx context.Context, p *core.Player, req *logicv1.ItemDiscardReq) error {
 	resp := &logicv1.ItemDiscardResp{ItemId: req.ItemId}
-	m, ok := player.Get[*Manager](p)
+	m, ok := core.Get[*Manager](p)
 	if !ok {
 		resp.Code, resp.Msg = logicv1.ItemDiscardResp_MODULE_NOT_READY, "bag module not ready"
-		return p.Respond(CmdItemDiscard, resp)
+		return p.Respond(ctx, CmdItemDiscard, resp)
 	}
 	if req.Count <= 0 {
 		req.Count = 1
@@ -39,5 +39,5 @@ func (itemDiscardHandler) Handle(ctx context.Context, p *player.Player, req *log
 		log.Printf("[bag] player=%d discard item=%d count=%d remain=%d", p.ID(), req.ItemId, req.Count, remain)
 	}
 	resp.Remain = remain
-	return p.Respond(CmdItemDiscard, resp)
+	return p.Respond(ctx, CmdItemDiscard, resp)
 }

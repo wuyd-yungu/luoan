@@ -32,6 +32,7 @@ luoan/
 ├── configs/                # 集中配置（gate/login/logic/chat/battle）
 │   └── tables/             # 策划表 CSV（首次启动播种到 luoan-config 库）
 ├── docs/                   # 文档（协议表、架构、贡献指南）
+├── test/                   # 独立测试目录（镜像 internal 结构，黑盒测试）
 ├── docker-compose.yml      # 本地依赖（etcd；Mongo/Redis 见 QUICKSTART）
 ├── Makefile                # build / run / proto / proto-doc / vet / fmt
 └── bin/                    # 构建产物（git 忽略）
@@ -85,12 +86,42 @@ client ──WS 帧(GateClientMsg: target_server+cmd+token)──► gate
 
 ### 玩家内存态（模块化容器）
 
-- `CMD_ENTER_GAME`（cmd=4）时 logic 创建 `player.Player` 容器：按工厂列表实例化一组
+- `CMD_ENTER_GAME`（cmd=4）时 logic 创建 `core.Player` 容器：按工厂列表实例化一组
   Service（PlayerService/BagService/TaskService），分阶段跑登录流水线
   （`OnInit` 初始化内存 → `OnLogin` 从 DB/配置表加载玩家数据），完成后进入 Ready 态
-- 业务代码通过 `player.Get[*svc.BagService](p)` 泛型取模块，模块间可通过容器互相访问
+- 业务代码通过 `core.Get[*svc.BagService](p)` 泛型取模块，模块间可通过容器互相访问
   （如任务领奖调背包加道具）
-- 未进入游戏的其他协议被拒绝（ErrorCode=100）；重复 EnterGame 幂等复用内存容器
+- 未进入游戏的其他协议被拒绝（ErrorCode=102）；重复 EnterGame 幂等复用内存容器
+
+### 并发模型：每玩家一条执行线程（actor）
+
+- 每个玩家一条专属 goroutine + mailbox（`chan func()`，容量 256）：登录流水线、业务消息、
+  下线清理全部经 `Player.Enqueue` 投递，按序串行执行（FIFO）
+- 玩家状态与模块数据只在该线程上被访问，**业务代码无需加锁**；阻塞投递自带背压
+  （玩家处理不过来时自然阻塞到 gate 转发，不丢消息）
+- 单条任务 panic 被隔离（recover），不跨任务传播；玩家线程退出后 Enqueue 返回
+  `ErrPlayerStopped` 快速失败
+
+### 数据一致性：脏标记 + 统一落库
+
+- 业务在玩家线程上修改数据后自动标脏（模块 `OnInit` 注入 owner，改数据操作内部
+  `p.MarkDirty()`，如 `bag.Consume` / `task.AddProgress` / `attr.AddExp`）
+- 玩家线程在**每条任务处理完**后检查脏标记，有则统一 `Save`（按注册顺序调各模块
+  `OnSave` 落库并清脏）；只读任务零开销
+- 下线时 `Logout` 再做最后一次兜底落库；保存失败由模块自行处理（可再次标脏重试）
+
+### 断线回收（gate 通知后端）
+
+- gate 检测到客户端断开：清理会话与粘性路由绑定后，逐个通知该玩家绑定过的后端实例
+  （`GateService.KickPlayer` RPC）
+- 后端框架提供可选接口 `backend.KickAware`：logic 实现后，Kick 投递下线任务到玩家线程
+  （OnSave 兜底 → OnLogout 清理 → 线程退出），与业务串行、无并发竞争；未实现的服务自动忽略
+
+### seq 全链路追踪（transId）
+
+- 客户端每请求携带 `seq`（帧头字段，所有帧统一带）；gate 转发、后端入口将其注入 ctx
+  （`backend.WithSeq/SeqFrom`），logic 内部日志（分发、登录、handler）统一打 `seq=%s`
+- 响应推送（`GatePushReq.seq`）原样带回客户端帧，客户端按 transId 匹配请求-响应
 
 ### 策划配置表（全局共享 + 热刷新）
 
@@ -113,7 +144,9 @@ client ──WS 帧(GateClientMsg: target_server+cmd+token)──► gate
 | 0 | 成功 |
 | 1 | gate 转发失败（后端无实例/连接失败/超时） |
 | 2 | 认证失败（无效 token / 未认证） |
-| 100 | 后端内部错误（未注册协议号 / 未进入游戏等） |
+| 100 | 后端内部错误（未注册协议号等） |
+| 101 | logic 登录失败（登录流水线未通过） |
+| 102 | logic 未就绪（玩家未进入游戏 / 不在线） |
 
 ## 数据层（独立库 luoan-data）
 

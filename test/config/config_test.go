@@ -1,10 +1,13 @@
-package config
+// Package config_test config 配置表黑盒测试（播种/加载/类型化读取/热刷新，独立 test/ 目录）。
+package config_test
 
 import (
 	"context"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"luoan/internal/config"
 
 	"go.mongodb.org/mongo-driver/bson"
 )
@@ -17,27 +20,29 @@ func writeCSV(t *testing.T, dir, name, content string) {
 	}
 }
 
-// initManager 用临时 CSV 目录 + MemoryStore 初始化全局 Configs
-func initManager(t *testing.T) *Manager {
+// initManager 用临时 CSV 目录 + MemoryStore 初始化全局 Configs。
+// 返回 store 供测试直接操作"库内数据"（模拟 GM 热刷新场景）。
+func initManager(t *testing.T) (*config.Manager, *config.MemoryStore) {
 	t.Helper()
+	store := config.NewMemoryStore()
 	dir := t.TempDir()
 	writeCSV(t, dir, "item.csv", "id,name,stack\n1001,金币,999999\n2001,低级强化石,999\n")
 	writeCSV(t, dir, "init_bag.csv", "item_id,count\n1001,1000\n")
 	writeCSV(t, dir, "task.csv", "id,name,target_type,target,reward_item_id,reward_count\n1001,新手试炼,1,5,2001,10\n")
 	writeCSV(t, dir, "level_attr.csv", "level,exp_need,attack,defense\n1,100,10,5\n2,200,15,8\n")
 
-	m := InitConfigs(NewMemoryStore(), dir)
+	m := config.InitConfigs(store, dir)
 	if err := m.Init(context.Background()); err != nil {
 		t.Fatalf("Init: %v", err)
 	}
-	return m
+	return m, store
 }
 
 // TestInitSeedsAndLoad 验证启动流程：空库播种 CSV -> 加载进内存 -> 类型化读取
 func TestInitSeedsAndLoad(t *testing.T) {
-	m := initManager(t)
+	m, _ := initManager(t)
 
-	items, ok := Of[CfgItem]()
+	items, ok := config.Of[config.CfgItem]()
 	if !ok {
 		t.Fatal("CfgItem not loaded")
 	}
@@ -45,17 +50,17 @@ func TestInitSeedsAndLoad(t *testing.T) {
 		t.Fatal("item 1001 missing")
 	}
 
-	bag, ok := Of[CfgBag]()
+	bag, ok := config.Of[config.CfgBag]()
 	if !ok || len(bag.Rows) != 1 {
 		t.Fatalf("CfgBag rows = %v, want 1", bag.Rows)
 	}
 
-	tasks, ok := Of[CfgTask]()
+	tasks, ok := config.Of[config.CfgTask]()
 	if !ok || len(tasks.Tasks) != 1 {
 		t.Fatalf("CfgTask tasks = %v, want 1", tasks.Tasks)
 	}
 
-	attrs, ok := Of[CfgLevelAttr]()
+	attrs, ok := config.Of[config.CfgLevelAttr]()
 	if !ok {
 		t.Fatal("CfgLevelAttr not loaded")
 	}
@@ -71,13 +76,15 @@ func TestInitSeedsAndLoad(t *testing.T) {
 
 // TestReloadFromStore 验证 GM 热刷新：库内数据变更 -> Reload -> 内存原子替换
 func TestReloadFromStore(t *testing.T) {
-	m := initManager(t)
-	store := m.store.(*MemoryStore)
+	m, store := initManager(t)
 
 	// 模拟策划在库内新增一张任务表并刷新
-	extra := bson.M{"id": int64(1002), "name": "金币富翁", "target_type": int32(2),
-		"target": int32(1000), "reward_item_id": int64(1001), "reward_count": int32(500)}
-	rows := append(append([]bson.M(nil), store.data["task"]...), extra)
+	rows, err := store.Load(context.Background(), "task")
+	if err != nil {
+		t.Fatalf("store.Load: %v", err)
+	}
+	rows = append(rows, bson.M{"id": int64(1002), "name": "金币富翁", "target_type": int32(2),
+		"target": int32(1000), "reward_item_id": int64(1001), "reward_count": int32(500)})
 	if err := store.Replace(context.Background(), "task", rows); err != nil {
 		t.Fatalf("store.Replace: %v", err)
 	}
@@ -86,7 +93,7 @@ func TestReloadFromStore(t *testing.T) {
 		t.Fatalf("Reload(task): %v", err)
 	}
 
-	tasks, _ := Of[CfgTask]()
+	tasks, _ := config.Of[config.CfgTask]()
 	if _, ok := tasks.Task(1002); !ok {
 		t.Fatal("task 1002 should be visible after reload")
 	}
@@ -107,7 +114,7 @@ func TestReloadFromStore(t *testing.T) {
 
 // TestReloadAll 验证全量刷新
 func TestReloadAll(t *testing.T) {
-	m := initManager(t)
+	m, _ := initManager(t)
 	if err := m.Reload(context.Background()); err != nil {
 		t.Fatalf("ReloadAll: %v", err)
 	}

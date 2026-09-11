@@ -50,6 +50,8 @@ func serverTypeToServiceName(t pb.ServerType) string {
 type Forwarder interface {
 	// ForwardTo 把消息转发给指定实例地址，返回后端回包
 	ForwardTo(ctx context.Context, addr string, req *pb.GateToBackend) (*pb.BackendToGate, error)
+	// KickPlayer 通知后端服务该玩家已断线（回收玩家内存态）
+	KickPlayer(ctx context.Context, addr string, playerID int64)
 }
 
 // Router 客户端消息路由：心跳回包、按 target_server 粘性转发后端。
@@ -107,14 +109,18 @@ func (r *Router) instanceFor(playerID int64, target pb.ServerType) (string, bool
 	return "", false
 }
 
-// UnbindPlayer 玩家断线时清理其全部服务绑定
-func (r *Router) UnbindPlayer(playerID int64) {
+// UnbindPlayer 玩家断线时清理其全部服务绑定，返回断开前绑定的服务实例
+// （调用方据此通知各后端回收玩家，如 logic 的下线清理）。
+func (r *Router) UnbindPlayer(playerID int64) map[pb.ServerType]string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if m, ok := r.routes[playerID]; ok {
-		delete(r.routes, playerID)
-		log.Printf("[router] unbind player=%d services=%v", playerID, m)
+	m, ok := r.routes[playerID]
+	if !ok {
+		return nil
 	}
+	delete(r.routes, playerID)
+	log.Printf("[router] unbind player=%d services=%v", playerID, m)
+	return m
 }
 
 // HandleMessage 处理一条客户端消息（玩家绑定由上层 Server 负责）
@@ -139,6 +145,19 @@ func (r *Router) handlePing(sess ClientSession, pkt *pb.GateClientMsg) {
 	}
 	if err := sess.WriteMsg(pong); err != nil {
 		log.Printf("write pong err: %v", err)
+	}
+}
+
+// NotifyKicked 通知各后端服务该玩家已断线（断线清理时调用）。
+// 异步尽力而为：逐个实例调 KickPlayer（3s 超时），失败仅日志，不阻塞断线流程。
+func (r *Router) NotifyKicked(playerID int64, bound map[pb.ServerType]string) {
+	if r.forwarder == nil {
+		return
+	}
+	for _, addr := range bound {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		r.forwarder.KickPlayer(ctx, addr, playerID)
+		cancel()
 	}
 }
 

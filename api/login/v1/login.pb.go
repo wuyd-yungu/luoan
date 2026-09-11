@@ -71,6 +71,58 @@ func (Cmd) EnumDescriptor() ([]byte, []int) {
 	return file_api_proto_login_v1_login_proto_rawDescGZIP(), []int{0}
 }
 
+type LoginResp_Code int32
+
+const (
+	LoginResp_SUCCESS              LoginResp_Code = 0 // 登录/注册成功
+	LoginResp_BAD_ACCOUNT_PASSWORD LoginResp_Code = 1 // 账号不存在或密码错误
+	LoginResp_ACCOUNT_EXISTS       LoginResp_Code = 2 // 注册时账号已存在
+	LoginResp_BAD_REQUEST          LoginResp_Code = 3 // 参数缺失/非法
+)
+
+// Enum value maps for LoginResp_Code.
+var (
+	LoginResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+		1: "BAD_ACCOUNT_PASSWORD",
+		2: "ACCOUNT_EXISTS",
+		3: "BAD_REQUEST",
+	}
+	LoginResp_Code_value = map[string]int32{
+		"SUCCESS":              0,
+		"BAD_ACCOUNT_PASSWORD": 1,
+		"ACCOUNT_EXISTS":       2,
+		"BAD_REQUEST":          3,
+	}
+)
+
+func (x LoginResp_Code) Enum() *LoginResp_Code {
+	p := new(LoginResp_Code)
+	*p = x
+	return p
+}
+
+func (x LoginResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (LoginResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_login_v1_login_proto_enumTypes[1].Descriptor()
+}
+
+func (LoginResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_login_v1_login_proto_enumTypes[1]
+}
+
+func (x LoginResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use LoginResp_Code.Descriptor instead.
+func (LoginResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_login_v1_login_proto_rawDescGZIP(), []int{1, 0}
+}
+
 // cmd=1 登录请求（body 内容）
 type LoginReq struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -127,10 +179,10 @@ func (x *LoginReq) GetPwd() string {
 // cmd=1/2 登录与注册响应（body 内容，注册成功即登录，返回同一结构）
 type LoginResp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Code          int32                  `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`                         // 0 成功；非 0 失败
-	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`                            // 提示信息
-	PlayerId      int64                  `protobuf:"varint,3,opt,name=player_id,json=playerId,proto3" json:"player_id,omitempty"` // 玩家 ID（code=0 时有效）
-	Token         string                 `protobuf:"bytes,4,opt,name=token,proto3" json:"token,omitempty"`                        // JWT，后续消息帧头 token 字段携带（code=0 时有效）
+	Code          LoginResp_Code         `protobuf:"varint,1,opt,name=code,proto3,enum=login.v1.LoginResp_Code" json:"code,omitempty"` // 业务码：0 成功；非 0 失败（客户端按码区分原因）
+	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`                                 // 提示信息
+	PlayerId      int64                  `protobuf:"varint,3,opt,name=player_id,json=playerId,proto3" json:"player_id,omitempty"`      // 玩家 ID（code=SUCCESS 时有效）
+	Token         string                 `protobuf:"bytes,4,opt,name=token,proto3" json:"token,omitempty"`                             // JWT，后续消息帧头 token 字段携带（code=SUCCESS 时有效）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -165,11 +217,11 @@ func (*LoginResp) Descriptor() ([]byte, []int) {
 	return file_api_proto_login_v1_login_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *LoginResp) GetCode() int32 {
+func (x *LoginResp) GetCode() LoginResp_Code {
 	if x != nil {
 		return x.Code
 	}
-	return 0
+	return LoginResp_SUCCESS
 }
 
 func (x *LoginResp) GetMsg() string {
@@ -200,12 +252,17 @@ const file_api_proto_login_v1_login_proto_rawDesc = "" +
 	"\x1eapi/proto/login/v1/login.proto\x12\blogin.v1\"6\n" +
 	"\bLoginReq\x12\x18\n" +
 	"\aaccount\x18\x01 \x01(\tR\aaccount\x12\x10\n" +
-	"\x03pwd\x18\x02 \x01(\tR\x03pwd\"d\n" +
-	"\tLoginResp\x12\x12\n" +
-	"\x04code\x18\x01 \x01(\x05R\x04code\x12\x10\n" +
+	"\x03pwd\x18\x02 \x01(\tR\x03pwd\"\xd2\x01\n" +
+	"\tLoginResp\x12,\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x18.login.v1.LoginResp.CodeR\x04code\x12\x10\n" +
 	"\x03msg\x18\x02 \x01(\tR\x03msg\x12\x1b\n" +
 	"\tplayer_id\x18\x03 \x01(\x03R\bplayerId\x12\x14\n" +
-	"\x05token\x18\x04 \x01(\tR\x05token*;\n" +
+	"\x05token\x18\x04 \x01(\tR\x05token\"R\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\x12\x18\n" +
+	"\x14BAD_ACCOUNT_PASSWORD\x10\x01\x12\x12\n" +
+	"\x0eACCOUNT_EXISTS\x10\x02\x12\x0f\n" +
+	"\vBAD_REQUEST\x10\x03*;\n" +
 	"\x03Cmd\x12\x13\n" +
 	"\x0fCMD_UNSPECIFIED\x10\x00\x12\r\n" +
 	"\tCMD_LOGIN\x10\x01\x12\x10\n" +
@@ -223,19 +280,21 @@ func file_api_proto_login_v1_login_proto_rawDescGZIP() []byte {
 	return file_api_proto_login_v1_login_proto_rawDescData
 }
 
-var file_api_proto_login_v1_login_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_api_proto_login_v1_login_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_api_proto_login_v1_login_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_api_proto_login_v1_login_proto_goTypes = []any{
-	(Cmd)(0),          // 0: login.v1.Cmd
-	(*LoginReq)(nil),  // 1: login.v1.LoginReq
-	(*LoginResp)(nil), // 2: login.v1.LoginResp
+	(Cmd)(0),            // 0: login.v1.Cmd
+	(LoginResp_Code)(0), // 1: login.v1.LoginResp.Code
+	(*LoginReq)(nil),    // 2: login.v1.LoginReq
+	(*LoginResp)(nil),   // 3: login.v1.LoginResp
 }
 var file_api_proto_login_v1_login_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	1, // 0: login.v1.LoginResp.code:type_name -> login.v1.LoginResp.Code
+	1, // [1:1] is the sub-list for method output_type
+	1, // [1:1] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_api_proto_login_v1_login_proto_init() }
@@ -248,7 +307,7 @@ func file_api_proto_login_v1_login_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_proto_login_v1_login_proto_rawDesc), len(file_api_proto_login_v1_login_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,

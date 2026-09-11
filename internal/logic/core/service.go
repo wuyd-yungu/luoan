@@ -1,4 +1,4 @@
-package player
+package core
 
 // ServiceType 模块标识，注册表 key。
 // 模块类型常量由各业务模块包自行定义（如 module/bag 的 Type），

@@ -1,4 +1,5 @@
-package gate
+// Package gate_test gate 路由黑盒测试（心跳/粘性路由/空回包/转发失败，独立 test/ 目录）。
+package gate_test
 
 import (
 	"context"
@@ -9,6 +10,7 @@ import (
 
 	pb "luoan/api/gate/v1"
 	"luoan/internal/etcd"
+	"luoan/internal/gate"
 )
 
 // ============ 测试替身 ============
@@ -49,6 +51,9 @@ func (f *fakeForwarder) ForwardTo(_ context.Context, addr string, req *pb.GateTo
 	_ = addr
 	return f.resp, f.err
 }
+func (f *fakeForwarder) KickPlayer(_ context.Context, _ string, _ int64) {
+	// 测试桩：断连通知无额外断言
+}
 func (f *fakeForwarder) reqCount() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -81,8 +86,8 @@ func (s *fakeSession) lastMsg() *pb.GateClientMsg {
 	return s.written[len(s.written)-1]
 }
 
-func newTestRouter(sel InstanceSelector, f Forwarder) *Router {
-	return NewRouter(sel, f, time.Second, nil)
+func newTestRouter(sel gate.InstanceSelector, f gate.Forwarder) *gate.Router {
+	return gate.NewRouter(sel, f, time.Second, nil)
 }
 
 // ============ 测试用例 ============
@@ -165,8 +170,8 @@ func TestRouterForwardFailed(t *testing.T) {
 		TargetServer: pb.ServerType_SERVER_TYPE_CHAT,
 	})
 	got := sess.lastMsg()
-	if got == nil || got.ErrorCode != ErrCodeForwardFailed {
-		t.Fatalf("last msg = %+v, want error_code=%d", got, ErrCodeForwardFailed)
+	if got == nil || got.ErrorCode != gate.ErrCodeForwardFailed {
+		t.Fatalf("last msg = %+v, want error_code=%d", got, gate.ErrCodeForwardFailed)
 	}
 }
 
@@ -183,7 +188,7 @@ func TestRouterForwardBackendErr(t *testing.T) {
 		TargetServer: pb.ServerType_SERVER_TYPE_LOGIC,
 	})
 	got := sess.lastMsg()
-	if got == nil || got.ErrorCode != ErrCodeForwardFailed {
-		t.Fatalf("last msg = %+v, want error_code=%d", got, ErrCodeForwardFailed)
+	if got == nil || got.ErrorCode != gate.ErrCodeForwardFailed {
+		t.Fatalf("last msg = %+v, want error_code=%d", got, gate.ErrCodeForwardFailed)
 	}
 }

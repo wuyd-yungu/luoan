@@ -73,10 +73,24 @@ func main() {
 			log.Fatalf("ws write: %v", err)
 		}
 	}
+	// 每个请求带递增 seq（transId），并断言响应原样带回——验证 seq 全链路透传
+	seqNo := 0
+	sendReq := func(pkt *pb.GateClientMsg) string {
+		seqNo++
+		s := fmt.Sprintf("t%d", seqNo)
+		pkt.Seq = s
+		send(pkt)
+		return s
+	}
+	expectSeq := func(pkt *pb.GateClientMsg, want string) {
+		if pkt.Seq != want {
+			log.Fatalf("resp seq=%q, want %q (transId not carried back)", pkt.Seq, want)
+		}
+	}
 
 	// 3. CMD_ENTER_GAME（带 token 首帧完成认证）
 	enterBody, _ := proto.Marshal(&logicv1.EnterGameReq{})
-	send(&pb.GateClientMsg{
+	s := sendReq(&pb.GateClientMsg{
 		MsgType:      pb.MsgType_MSG_TYPE_REQ,
 		TargetServer: pb.ServerType_SERVER_TYPE_LOGIC,
 		Cmd:          uint32(logicv1.Cmd_CMD_ENTER_GAME),
@@ -84,6 +98,7 @@ func main() {
 		Token:        lr.Token,
 	})
 	enterResp := read()
+	expectSeq(enterResp, s)
 	if enterResp.ErrorCode != 0 {
 		log.Fatalf("enter game got error_code=%d", enterResp.ErrorCode)
 	}
@@ -103,13 +118,14 @@ func main() {
 
 	// 4. CMD_PROBE：验证业务请求 -> handler 强类型 -> p.Respond 推送回包（RESP + cmd=3）
 	probeBody, _ := proto.Marshal(&logicv1.ProbeReq{Body: "smoke-probe"})
-	send(&pb.GateClientMsg{
+	s = sendReq(&pb.GateClientMsg{
 		MsgType:      pb.MsgType_MSG_TYPE_REQ,
 		TargetServer: pb.ServerType_SERVER_TYPE_LOGIC,
 		Cmd:          uint32(logicv1.Cmd_CMD_PROBE),
 		Body:         probeBody,
 	})
 	probeResp := read()
+	expectSeq(probeResp, s)
 	if probeResp.ErrorCode != 0 {
 		log.Fatalf("probe got error_code=%d", probeResp.ErrorCode)
 	}
@@ -127,13 +143,14 @@ func main() {
 
 	// 5. CMD_BAG_LIST：模块协议 -> p.Respond 推送（RESP + cmd=11）
 	bagBody, _ := proto.Marshal(&logicv1.BagListReq{})
-	send(&pb.GateClientMsg{
+	s = sendReq(&pb.GateClientMsg{
 		MsgType:      pb.MsgType_MSG_TYPE_REQ,
 		TargetServer: pb.ServerType_SERVER_TYPE_LOGIC,
 		Cmd:          uint32(logicv1.Cmd_CMD_BAG_LIST),
 		Body:         bagBody,
 	})
 	bagResp := read()
+	expectSeq(bagResp, s)
 	if bagResp.MsgType != pb.MsgType_MSG_TYPE_RESP || bagResp.Cmd != uint32(logicv1.Cmd_CMD_BAG_LIST) {
 		log.Fatalf("bag resp type=%d cmd=%d, want RESP+%d", bagResp.MsgType, bagResp.Cmd, logicv1.Cmd_CMD_BAG_LIST)
 	}
@@ -148,13 +165,14 @@ func main() {
 
 	// 6. CMD_ITEM_USE：消耗道具并推送结果（RESP + cmd=12）
 	useBody, _ := proto.Marshal(&logicv1.ItemUseReq{ItemId: 2001, Count: 1})
-	send(&pb.GateClientMsg{
+	s = sendReq(&pb.GateClientMsg{
 		MsgType:      pb.MsgType_MSG_TYPE_REQ,
 		TargetServer: pb.ServerType_SERVER_TYPE_LOGIC,
 		Cmd:          uint32(logicv1.Cmd_CMD_ITEM_USE),
 		Body:         useBody,
 	})
 	useResp := read()
+	expectSeq(useResp, s)
 	if useResp.MsgType != pb.MsgType_MSG_TYPE_RESP || useResp.Cmd != uint32(logicv1.Cmd_CMD_ITEM_USE) {
 		log.Fatalf("use resp type=%d cmd=%d, want RESP+%d", useResp.MsgType, useResp.Cmd, logicv1.Cmd_CMD_ITEM_USE)
 	}
@@ -169,13 +187,14 @@ func main() {
 
 	// 7. CMD_ITEM_USE 失败路径：道具不存在 -> 枚举错误码 ITEM_NOT_FOUND（1）
 	badBody, _ := proto.Marshal(&logicv1.ItemUseReq{ItemId: 9999, Count: 1})
-	send(&pb.GateClientMsg{
+	s = sendReq(&pb.GateClientMsg{
 		MsgType:      pb.MsgType_MSG_TYPE_REQ,
 		TargetServer: pb.ServerType_SERVER_TYPE_LOGIC,
 		Cmd:          uint32(logicv1.Cmd_CMD_ITEM_USE),
 		Body:         badBody,
 	})
 	badResp := read()
+	expectSeq(badResp, s)
 	var biu logicv1.ItemUseResp
 	if err := proto.Unmarshal(badResp.Body, &biu); err != nil {
 		log.Fatalf("unmarshal ItemUseResp(bad): %v", err)
@@ -185,7 +204,7 @@ func main() {
 	}
 	log.Printf("[smoke] ITEM_USE bad-path ok code=%s", biu.Code)
 
-	fmt.Println("SMOKE OK: RESP pushed with same cmd as request (4/3/11/12), enum code verified")
+	fmt.Println("SMOKE OK: RESP pushed with same cmd as request (4/3/11/12) and transId(seq) carried back, enum code verified")
 }
 
 func keys(m map[string][]byte) []string {

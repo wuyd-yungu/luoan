@@ -81,6 +81,19 @@ func (f *GrpcForwarder) Close() {
 	}
 }
 
+// KickPlayer 通知后端服务该玩家已断线（复用连接），触发后端回收玩家内存态。
+// 失败仅记日志：断线清理不阻塞、不重试（后端侧还会由登录/超时兜底）。
+func (f *GrpcForwarder) KickPlayer(ctx context.Context, addr string, playerID int64) {
+	conn, err := f.connFor(addr)
+	if err != nil {
+		log.Printf("[forwarder] kick conn %s: %v", addr, err)
+		return
+	}
+	if _, err := pb.NewGateServiceClient(conn).KickPlayer(ctx, &pb.KickPlayerReq{PlayerId: playerID}); err != nil {
+		log.Printf("[forwarder] kick player=%d via %s failed: %v", playerID, addr, err)
+	}
+}
+
 // isConnErr 判断是否为连接类错误（触发连接剔除）
 func isConnErr(err error) bool {
 	if err == nil {

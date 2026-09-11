@@ -51,6 +51,7 @@ common,msg/GatePushReq,player_id,Req,int64,,目标玩家 ID（gate 按会话绑�
 common,msg/GatePushReq,cmd,Req,uint32,,协议号（原样带到客户端帧，客户端据此匹配）
 common,msg/GatePushReq,body,Req,bytes,,业务消息体
 common,msg/GatePushReq,msg_type,Req,MsgType,,RESP（请求响应）/ NOTIFY（主动通知）；gate 原样透传到客户端帧
+common,msg/GatePushReq,seq,Req,string,,请求上下文标识（transId）：RESP 推送时原样带回客户端帧，便于请求-响应匹配
 common,msg/GatePushResp,error_code,Resp,int32,,0 成功；非 0 失败（如玩家不在线）
 common,msg/GatePushResp,msg,Resp,string,,提示信息
 common,msg/GateClientMsg,version,Frame,uint32,,
@@ -143,7 +144,7 @@ login.v1,cmd/Cmd,CMD_LOGIN=1,,,,账号密码登录
 login.v1,cmd/Cmd,CMD_REGISTER=2,,,,账号密码注册（注册即登录）
 login.v1,msg/LoginReq,account,Req,string,,账号
 login.v1,msg/LoginReq,pwd,Req,string,,密码
-login.v1,msg/LoginResp,code,Resp,int32,,0 成功；非 0 失败
+login.v1,msg/LoginResp,code,Resp,Code,,业务码：0 成功；非 0 失败（客户端按码区分原因）
 login.v1,msg/LoginResp,msg,Resp,string,,提示信息
-login.v1,msg/LoginResp,player_id,Resp,int64,,玩家 ID（code=0 时有效）
-login.v1,msg/LoginResp,token,Resp,string,,JWT，后续消息帧头 token 字段携带（code=0 时有效）
+login.v1,msg/LoginResp,player_id,Resp,int64,,玩家 ID（code=SUCCESS 时有效）
+login.v1,msg/LoginResp,token,Resp,string,,JWT，后续消息帧头 token 字段携带（code=SUCCESS 时有效）

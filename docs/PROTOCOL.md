@@ -141,6 +141,7 @@
 | cmd | `uint32` | 协议号（原样带到客户端帧，客户端据此匹配） |
 | body | `bytes` | 业务消息体 |
 | msg_type | `MsgType` | RESP（请求响应）/ NOTIFY（主动通知）；gate 原样透传到客户端帧 |
+| seq | `string` | 请求上下文标识（transId）：RESP 推送时原样带回客户端帧，便于请求-响应匹配 |
 
 **GatePushResp**（Resp）
 
@@ -382,8 +383,8 @@
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| code | `int32` | 0 成功；非 0 失败 |
+| code | `Code` | 业务码：0 成功；非 0 失败（客户端按码区分原因） |
 | msg | `string` | 提示信息 |
-| player_id | `int64` | 玩家 ID（code=0 时有效） |
-| token | `string` | JWT，后续消息帧头 token 字段携带（code=0 时有效） |
+| player_id | `int64` | 玩家 ID（code=SUCCESS 时有效） |
+| token | `string` | JWT，后续消息帧头 token 字段携带（code=SUCCESS 时有效） |
 

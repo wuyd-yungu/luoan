@@ -22,8 +22,15 @@ message LoginReq {
 
 // cmd=1/2 登录与注册响应（body 内容，注册成功即登录，返回同一结构）
 message LoginResp {
-  int32 code = 1;      // 0 成功；非 0 失败
-  string msg = 2;      // 提示信息
-  int64 player_id = 3; // 玩家 ID（code=0 时有效）
-  string token = 4;    // JWT，后续消息帧头 token 字段携带（code=0 时有效）
+  Code code = 1;      // 业务码：0 成功；非 0 失败（客户端按码区分原因）
+  string msg = 2;     // 提示信息
+  int64 player_id = 3;// 玩家 ID（code=SUCCESS 时有效）
+  string token = 4;   // JWT，后续消息帧头 token 字段携带（code=SUCCESS 时有效）
+
+  enum Code {
+    SUCCESS = 0;            // 登录/注册成功
+    BAD_ACCOUNT_PASSWORD = 1; // 账号不存在或密码错误
+    ACCOUNT_EXISTS = 2;     // 注册时账号已存在
+    BAD_REQUEST = 3;        // 参数缺失/非法
+  }
 }

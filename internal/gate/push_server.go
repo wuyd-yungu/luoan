@@ -35,11 +35,12 @@ func (p *PushServer) Push(ctx context.Context, req *pb.GatePushReq) (*pb.GatePus
 		PlayerId: req.PlayerId,
 		Cmd:      req.Cmd,
 		Body:     req.Body,
+		Seq:      req.Seq, // 请求上下文标识：RESP 推送时原样带回客户端，便于请求-响应匹配
 	}
 	if err := p.server.SendToClient(req.PlayerId, msg); err != nil {
-		log.Printf("[gate-push] push player=%d type=%d cmd=%d failed: %v", req.PlayerId, msgType, req.Cmd, err)
+		log.Printf("[gate-push] push player=%d type=%d cmd=%d seq=%s failed: %v", req.PlayerId, msgType, req.Cmd, req.Seq, err)
 		return &pb.GatePushResp{ErrorCode: 1, Msg: "player not online or write failed"}, nil
 	}
-	log.Printf("[gate-push] pushed player=%d type=%d cmd=%d body_len=%d", req.PlayerId, msgType, req.Cmd, len(req.Body))
+	log.Printf("[gate-push] pushed player=%d type=%d cmd=%d seq=%s body_len=%d", req.PlayerId, msgType, req.Cmd, req.Seq, len(req.Body))
 	return &pb.GatePushResp{ErrorCode: 0, Msg: "ok"}, nil
 }

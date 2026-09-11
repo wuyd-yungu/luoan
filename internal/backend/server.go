@@ -50,6 +50,13 @@ type ConfigAware interface {
 	Configure(v *viper.Viper) error
 }
 
+// KickAware 可选接口：Handler 需要感知玩家断线（回收内存态）时实现。
+// gate 检测到客户端断开会调用 KickPlayer 通知后端；未实现的服务（如无状态
+// 的 chat/battle）由框架直接返回成功，无需处理。
+type KickAware interface {
+	KickPlayer(ctx context.Context, playerID int64)
+}
+
 // Server 后端服务框架：包装 gRPC 服务 + etcd 注册 + 优雅退出
 type Server struct {
 	handler Handler
@@ -123,6 +130,15 @@ func (s *Server) Run(configPath string) error {
 	return s.srv.Serve(lis)
 }
 
+// KickPlayer 实现 GateService：gate 断连通知，转发给业务 Handler（若实现 KickAware）。
+// 异步语义：返回成功即表示已受理（玩家回收在玩家线程上执行），gate 无需等待。
+func (s *Server) KickPlayer(ctx context.Context, req *pb.KickPlayerReq) (*pb.KickPlayerResp, error) {
+	if ka, ok := s.handler.(KickAware); ok {
+		ka.KickPlayer(ctx, req.PlayerId)
+	}
+	return &pb.KickPlayerResp{ErrorCode: 0}, nil
+}
+
 // errorCoder 可选错误接口：Handle 返回的 error 实现 ErrorCode() 时，
 // 框架用该码回给客户端；否则使用默认 ErrCodeBackendInternal。
 type errorCoder interface {
@@ -136,6 +152,8 @@ var ErrNoReply = errors.New("handler replied via push, no reply body")
 // Forward 实现 GateService：把消息交给业务 Handler，组装回包
 func (s *Server) Forward(ctx context.Context, req *pb.GateToBackend) (*pb.BackendToGate, error) {
 	log.Printf("[%s] recv player=%d seq=%s cmd=%d body=%q", s.handler.ServiceName(), req.PlayerId, req.Seq, req.Cmd, req.Body)
+	// seq（transId）注入 ctx：业务 Handle 与后续日志/推送全链路可取
+	ctx = WithSeq(ctx, req.Seq)
 	body, err := s.handler.Handle(ctx, req.PlayerId, req.Cmd, req.Body)
 	if errors.Is(err, ErrNoReply) {
 		// 已推送：返回空回包（MsgType 标记 + 空 Body/ErrorCode，gate 侧不下发）

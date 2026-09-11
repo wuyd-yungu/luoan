@@ -1,4 +1,4 @@
-package player
+package core
 
 import (
 	"context"
@@ -12,14 +12,14 @@ import (
 //   - NewReq() 请求类型（框架据此把收到的 body 反序列化成 T）
 //   - Handle() 处理强类型请求 req（已由框架按 Cmd 找到本处理器并反序列化）
 //
-// 响应不回传：处理器内用 p.ToClient(cmd, resp) 主动推送（logic -> gate -> 客户端），
+// 响应不回传：处理器内用 p.Respond(cmd, resp) 推送（logic -> gate -> 客户端），
 // 返回 nil 表示已处理并推送（框架不再回包）；返回 error 表示失败（框架回错误码）。
 type Handler[T proto.Message] interface {
 	// Cmd 协议号（与 proto Cmd 枚举一致）
 	Cmd() uint32
 	// NewReq 返回一个新的请求实例（每次分发调用，接收 body 反序列化）
 	NewReq() T
-	// Handle 处理请求：响应经 p.ToClient 推送，nil 表示已推送成功
+	// Handle 处理请求：响应经 p.Respond 推送，nil 表示已推送成功
 	Handle(ctx context.Context, p *Player, req T) error
 }
 

@@ -5,7 +5,7 @@ import (
 	"log"
 
 	logicv1 "luoan/api/logic/v1"
-	"luoan/internal/logic/player"
+	"luoan/internal/logic/core"
 )
 
 // CmdItemUse 协议号：cmd=12 道具使用，与 api/proto/logic/v1/logic.proto 枚举一致
@@ -18,12 +18,12 @@ func (itemUseHandler) Cmd() uint32 { return CmdItemUse }
 func (itemUseHandler) NewReq() *logicv1.ItemUseReq {
 	return &logicv1.ItemUseReq{}
 }
-func (itemUseHandler) Handle(ctx context.Context, p *player.Player, req *logicv1.ItemUseReq) error {
+func (itemUseHandler) Handle(ctx context.Context, p *core.Player, req *logicv1.ItemUseReq) error {
 	resp := &logicv1.ItemUseResp{ItemId: req.ItemId}
-	m, ok := player.Get[*Manager](p)
+	m, ok := core.Get[*Manager](p)
 	if !ok {
 		resp.Code, resp.Msg = logicv1.ItemUseResp_MODULE_NOT_READY, "bag module not ready"
-		return p.Respond(CmdItemUse, resp)
+		return p.Respond(ctx, CmdItemUse, resp)
 	}
 	// 参数校验：数量缺省 1；超出持有量拒绝
 	if req.Count <= 0 {
@@ -40,5 +40,5 @@ func (itemUseHandler) Handle(ctx context.Context, p *player.Player, req *logicv1
 		log.Printf("[bag] player=%d use item=%d count=%d remain=%d", p.ID(), req.ItemId, req.Count, remain)
 	}
 	resp.Remain = remain
-	return p.Respond(CmdItemUse, resp)
+	return p.Respond(ctx, CmdItemUse, resp)
 }

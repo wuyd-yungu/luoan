@@ -408,6 +408,94 @@ func (x *BackendToGate) GetCmd() uint32 {
 	return 0
 }
 
+type KickPlayerReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PlayerId      int64                  `protobuf:"varint,1,opt,name=player_id,json=playerId,proto3" json:"player_id,omitempty"` // 断线的玩家 ID
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *KickPlayerReq) Reset() {
+	*x = KickPlayerReq{}
+	mi := &file_api_proto_gate_v1_gate_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *KickPlayerReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*KickPlayerReq) ProtoMessage() {}
+
+func (x *KickPlayerReq) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_gate_v1_gate_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use KickPlayerReq.ProtoReflect.Descriptor instead.
+func (*KickPlayerReq) Descriptor() ([]byte, []int) {
+	return file_api_proto_gate_v1_gate_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *KickPlayerReq) GetPlayerId() int64 {
+	if x != nil {
+		return x.PlayerId
+	}
+	return 0
+}
+
+type KickPlayerResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ErrorCode     int32                  `protobuf:"varint,1,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"` // 0 成功；非 0 失败
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *KickPlayerResp) Reset() {
+	*x = KickPlayerResp{}
+	mi := &file_api_proto_gate_v1_gate_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *KickPlayerResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*KickPlayerResp) ProtoMessage() {}
+
+func (x *KickPlayerResp) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_gate_v1_gate_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use KickPlayerResp.ProtoReflect.Descriptor instead.
+func (*KickPlayerResp) Descriptor() ([]byte, []int) {
+	return file_api_proto_gate_v1_gate_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *KickPlayerResp) GetErrorCode() int32 {
+	if x != nil {
+		return x.ErrorCode
+	}
+	return 0
+}
+
 // 后端 -> gate：主动推送消息给在线玩家（聊天广播、战斗状态同步等）
 type GatePushReq struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -415,13 +503,14 @@ type GatePushReq struct {
 	Cmd           uint32                 `protobuf:"varint,2,opt,name=cmd,proto3" json:"cmd,omitempty"`                                            // 协议号（原样带到客户端帧，客户端据此匹配）
 	Body          []byte                 `protobuf:"bytes,3,opt,name=body,proto3" json:"body,omitempty"`                                           // 业务消息体
 	MsgType       MsgType                `protobuf:"varint,4,opt,name=msg_type,json=msgType,proto3,enum=common.MsgType" json:"msg_type,omitempty"` // RESP（请求响应）/ NOTIFY（主动通知）；gate 原样透传到客户端帧
+	Seq           string                 `protobuf:"bytes,5,opt,name=seq,proto3" json:"seq,omitempty"`                                             // 请求上下文标识（transId）：RESP 推送时原样带回客户端帧，便于请求-响应匹配
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GatePushReq) Reset() {
 	*x = GatePushReq{}
-	mi := &file_api_proto_gate_v1_gate_proto_msgTypes[3]
+	mi := &file_api_proto_gate_v1_gate_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -433,7 +522,7 @@ func (x *GatePushReq) String() string {
 func (*GatePushReq) ProtoMessage() {}
 
 func (x *GatePushReq) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_gate_v1_gate_proto_msgTypes[3]
+	mi := &file_api_proto_gate_v1_gate_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -446,7 +535,7 @@ func (x *GatePushReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GatePushReq.ProtoReflect.Descriptor instead.
 func (*GatePushReq) Descriptor() ([]byte, []int) {
-	return file_api_proto_gate_v1_gate_proto_rawDescGZIP(), []int{3}
+	return file_api_proto_gate_v1_gate_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GatePushReq) GetPlayerId() int64 {
@@ -477,6 +566,13 @@ func (x *GatePushReq) GetMsgType() MsgType {
 	return MsgType_MSG_TYPE_UNKNOWN
 }
 
+func (x *GatePushReq) GetSeq() string {
+	if x != nil {
+		return x.Seq
+	}
+	return ""
+}
+
 type GatePushResp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ErrorCode     int32                  `protobuf:"varint,1,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"` // 0 成功；非 0 失败（如玩家不在线）
@@ -487,7 +583,7 @@ type GatePushResp struct {
 
 func (x *GatePushResp) Reset() {
 	*x = GatePushResp{}
-	mi := &file_api_proto_gate_v1_gate_proto_msgTypes[4]
+	mi := &file_api_proto_gate_v1_gate_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -499,7 +595,7 @@ func (x *GatePushResp) String() string {
 func (*GatePushResp) ProtoMessage() {}
 
 func (x *GatePushResp) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_gate_v1_gate_proto_msgTypes[4]
+	mi := &file_api_proto_gate_v1_gate_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -512,7 +608,7 @@ func (x *GatePushResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GatePushResp.ProtoReflect.Descriptor instead.
 func (*GatePushResp) Descriptor() ([]byte, []int) {
-	return file_api_proto_gate_v1_gate_proto_rawDescGZIP(), []int{4}
+	return file_api_proto_gate_v1_gate_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GatePushResp) GetErrorCode() int32 {
@@ -558,12 +654,18 @@ const file_api_proto_gate_v1_gate_proto_rawDesc = "" +
 	"\x04body\x18\x04 \x01(\fR\x04body\x12\x1d\n" +
 	"\n" +
 	"error_code\x18\x05 \x01(\x05R\terrorCode\x12\x10\n" +
-	"\x03cmd\x18\x06 \x01(\rR\x03cmd\"|\n" +
+	"\x03cmd\x18\x06 \x01(\rR\x03cmd\",\n" +
+	"\rKickPlayerReq\x12\x1b\n" +
+	"\tplayer_id\x18\x01 \x01(\x03R\bplayerId\"/\n" +
+	"\x0eKickPlayerResp\x12\x1d\n" +
+	"\n" +
+	"error_code\x18\x01 \x01(\x05R\terrorCode\"\x8e\x01\n" +
 	"\vGatePushReq\x12\x1b\n" +
 	"\tplayer_id\x18\x01 \x01(\x03R\bplayerId\x12\x10\n" +
 	"\x03cmd\x18\x02 \x01(\rR\x03cmd\x12\x12\n" +
 	"\x04body\x18\x03 \x01(\fR\x04body\x12*\n" +
-	"\bmsg_type\x18\x04 \x01(\x0e2\x0f.common.MsgTypeR\amsgType\"?\n" +
+	"\bmsg_type\x18\x04 \x01(\x0e2\x0f.common.MsgTypeR\amsgType\x12\x10\n" +
+	"\x03seq\x18\x05 \x01(\tR\x03seq\"?\n" +
 	"\fGatePushResp\x12\x1d\n" +
 	"\n" +
 	"error_code\x18\x01 \x01(\x05R\terrorCode\x12\x10\n" +
@@ -581,9 +683,11 @@ const file_api_proto_gate_v1_gate_proto_rawDesc = "" +
 	"\rMSG_TYPE_RESP\x10\x02\x12\x13\n" +
 	"\x0fMSG_TYPE_NOTIFY\x10\x03\x12\x11\n" +
 	"\rMSG_TYPE_PING\x10\x04\x12\x11\n" +
-	"\rMSG_TYPE_PONG\x10\x052F\n" +
+	"\rMSG_TYPE_PONG\x10\x052\x83\x01\n" +
 	"\vGateService\x127\n" +
-	"\aForward\x12\x15.common.GateToBackend\x1a\x15.common.BackendToGate2D\n" +
+	"\aForward\x12\x15.common.GateToBackend\x1a\x15.common.BackendToGate\x12;\n" +
+	"\n" +
+	"KickPlayer\x12\x15.common.KickPlayerReq\x1a\x16.common.KickPlayerResp2D\n" +
 	"\x0fGatePushService\x121\n" +
 	"\x04Push\x12\x13.common.GatePushReq\x1a\x14.common.GatePushRespB\x14Z\x12./api/gate/v1;gateb\x06proto3"
 
@@ -600,15 +704,17 @@ func file_api_proto_gate_v1_gate_proto_rawDescGZIP() []byte {
 }
 
 var file_api_proto_gate_v1_gate_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_api_proto_gate_v1_gate_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_api_proto_gate_v1_gate_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_api_proto_gate_v1_gate_proto_goTypes = []any{
-	(ServerType)(0),       // 0: common.ServerType
-	(MsgType)(0),          // 1: common.MsgType
-	(*GateClientMsg)(nil), // 2: common.GateClientMsg
-	(*GateToBackend)(nil), // 3: common.GateToBackend
-	(*BackendToGate)(nil), // 4: common.BackendToGate
-	(*GatePushReq)(nil),   // 5: common.GatePushReq
-	(*GatePushResp)(nil),  // 6: common.GatePushResp
+	(ServerType)(0),        // 0: common.ServerType
+	(MsgType)(0),           // 1: common.MsgType
+	(*GateClientMsg)(nil),  // 2: common.GateClientMsg
+	(*GateToBackend)(nil),  // 3: common.GateToBackend
+	(*BackendToGate)(nil),  // 4: common.BackendToGate
+	(*KickPlayerReq)(nil),  // 5: common.KickPlayerReq
+	(*KickPlayerResp)(nil), // 6: common.KickPlayerResp
+	(*GatePushReq)(nil),    // 7: common.GatePushReq
+	(*GatePushResp)(nil),   // 8: common.GatePushResp
 }
 var file_api_proto_gate_v1_gate_proto_depIdxs = []int32{
 	1, // 0: common.GateClientMsg.msg_type:type_name -> common.MsgType
@@ -616,11 +722,13 @@ var file_api_proto_gate_v1_gate_proto_depIdxs = []int32{
 	1, // 2: common.BackendToGate.msg_type:type_name -> common.MsgType
 	1, // 3: common.GatePushReq.msg_type:type_name -> common.MsgType
 	3, // 4: common.GateService.Forward:input_type -> common.GateToBackend
-	5, // 5: common.GatePushService.Push:input_type -> common.GatePushReq
-	4, // 6: common.GateService.Forward:output_type -> common.BackendToGate
-	6, // 7: common.GatePushService.Push:output_type -> common.GatePushResp
-	6, // [6:8] is the sub-list for method output_type
-	4, // [4:6] is the sub-list for method input_type
+	5, // 5: common.GateService.KickPlayer:input_type -> common.KickPlayerReq
+	7, // 6: common.GatePushService.Push:input_type -> common.GatePushReq
+	4, // 7: common.GateService.Forward:output_type -> common.BackendToGate
+	6, // 8: common.GateService.KickPlayer:output_type -> common.KickPlayerResp
+	8, // 9: common.GatePushService.Push:output_type -> common.GatePushResp
+	7, // [7:10] is the sub-list for method output_type
+	4, // [4:7] is the sub-list for method input_type
 	4, // [4:4] is the sub-list for extension type_name
 	4, // [4:4] is the sub-list for extension extendee
 	0, // [0:4] is the sub-list for field type_name
@@ -637,7 +745,7 @@ func file_api_proto_gate_v1_gate_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_proto_gate_v1_gate_proto_rawDesc), len(file_api_proto_gate_v1_gate_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   5,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

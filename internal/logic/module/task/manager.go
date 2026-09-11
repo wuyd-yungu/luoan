@@ -5,8 +5,8 @@ import (
 
 	logicv1 "luoan/api/logic/v1"
 	"luoan/internal/config"
+	"luoan/internal/logic/core"
 	"luoan/internal/logic/module/bag"
-	"luoan/internal/logic/player"
 
 	"google.golang.org/protobuf/proto"
 )
@@ -34,23 +34,25 @@ type Task struct {
 // OnLogin：按全局配置表 CfgTask 把全部任务接入（State=Doing，进度 0）；
 // 业务：AddProgress 推进进度，达标自动置 Done；Claim 领奖（演示钩子，入背包）。
 type Manager struct {
+	owner *core.Player // 数据所有者（OnInit 注入；测试直建时可空）
 	tasks []Task
 }
 
 // NewManager 任务模块工厂
-func NewManager() player.Service { return &Manager{} }
+func NewManager() core.Service { return &Manager{} }
 
 // Type 模块标识
-func (m *Manager) Type() player.ServiceType { return Type }
+func (m *Manager) Type() core.ServiceType { return Type }
 
 // OnInit Phase1：初始化内存结构
-func (m *Manager) OnInit(p *player.Player) error {
+func (m *Manager) OnInit(p *core.Player) error {
+	m.owner = p
 	m.tasks = make([]Task, 0, 8)
 	return nil
 }
 
 // OnLogin Phase2：按全局任务配置表加载初始任务
-func (m *Manager) OnLogin(p *player.Player) error {
+func (m *Manager) OnLogin(p *core.Player) error {
 	taskTab, ok := config.Of[config.CfgTask]()
 	if !ok {
 		log.Printf("[task] player %d: task table missing, no tasks", p.ID())
@@ -73,7 +75,7 @@ func (m *Manager) OnLogin(p *player.Player) error {
 }
 
 // LoginData 登录数据：modules["task"] = TaskListResp
-func (m *Manager) LoginData(p *player.Player) ([]byte, error) {
+func (m *Manager) LoginData(p *core.Player) ([]byte, error) {
 	resp := &logicv1.TaskListResp{Code: logicv1.TaskListResp_SUCCESS, Msg: "ok"}
 	for _, t := range m.tasks {
 		resp.Tasks = append(resp.Tasks, toProto(t))
@@ -82,11 +84,18 @@ func (m *Manager) LoginData(p *player.Player) ([]byte, error) {
 }
 
 // OnSave 下线/定时：演示钩子
-func (m *Manager) OnSave(p *player.Player) {}
+func (m *Manager) OnSave(p *core.Player) {}
 
 // OnLogout 下线：清理内存
-func (m *Manager) OnLogout(p *player.Player) {
+func (m *Manager) OnLogout(p *core.Player) {
 	m.tasks = nil
+}
+
+// markDirty 数据变更标记（挂载到玩家后生效；测试直建无 owner 时跳过）
+func (m *Manager) markDirty() {
+	if m.owner != nil {
+		m.owner.MarkDirty()
+	}
 }
 
 // List 玩家任务列表（只读快照）
@@ -113,19 +122,22 @@ func (m *Manager) AddProgress(id int64, delta int32) bool {
 	if t.Progress >= t.Target {
 		t.Progress = t.Target
 		t.State = StateDone
+		m.markDirty()
 		return true
 	}
+	m.markDirty()
 	return false
 }
 
 // Claim 领取任务奖励（演示钩子：真实项目在此落库）
-func (m *Manager) Claim(p *player.Player, id int64) bool {
+func (m *Manager) Claim(p *core.Player, id int64) bool {
 	t, ok := m.Get(id)
 	if !ok || t.State != StateDone {
 		return false
 	}
 	t.State = StateRewarded
-	if bagM, ok := player.Get[*bag.Manager](p); ok {
+	m.markDirty()
+	if bagM, ok := core.Get[*bag.Manager](p); ok {
 		bagM.Add(t.RewardItemID, "", t.RewardCount)
 	}
 	log.Printf("[task] player %d claim task %d reward item=%d count=%d",
