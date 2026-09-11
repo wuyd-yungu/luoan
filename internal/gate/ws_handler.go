@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	pb "luoan/api/gate/v1"
@@ -21,9 +22,10 @@ const (
 // WSClientSession 基于 websocket 的会话实现。
 // 写路径：所有消息投递到 send channel，由独立 writer goroutine 串行写出，
 // 避免 gorilla/websocket 并发写导致的数据竞争（心跳回包、后端回包可能同时触发写）。
+// playerID 用原子变量：读 goroutine 写（BindPlayer），推送 goroutine 并发读（日志/路由）。
 type WSClientSession struct {
 	conn      *websocket.Conn
-	playerID  int64
+	playerID  atomic.Int64
 	send      chan []byte
 	closed    chan struct{}
 	closeOnce sync.Once
@@ -64,7 +66,7 @@ func (s *WSClientSession) WriteMsg(pkt *pb.GateClientMsg) error {
 	case s.send <- data:
 		return nil
 	default:
-		log.Printf("send channel full, close connection player=%d", s.playerID)
+		log.Printf("send channel full, close connection player=%d", s.playerID.Load())
 		s.Close()
 		return errors.New("send channel full")
 	}
@@ -114,11 +116,11 @@ func (s *WSClientSession) Close() error {
 }
 
 func (s *WSClientSession) PlayerID() int64 {
-	return s.playerID
+	return s.playerID.Load()
 }
 
 func (s *WSClientSession) BindPlayer(playerID int64) {
-	s.playerID = playerID
+	s.playerID.Store(playerID)
 }
 
 // MessageHandler 单条消息处理器（由上层 Server 实现）

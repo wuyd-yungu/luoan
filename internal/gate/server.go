@@ -1,8 +1,18 @@
+// Package gate 网关服务：客户端唯一入口，负责长连接、认证与消息路由。
+//
+// 职责边界（无业务逻辑）：
+//   - WS 长连接：连接管理（server.go）、会话读循环（ws_handler.go）
+//   - 认证：JWT 本地校验（internal/token），通过后以 token 内 player_id 绑定连接
+//   - 路由：心跳回包、按 target_server 粘性转发后端（router.go），gRPC 转发实现（forwarder.go）
+//   - 推送：接收后端主动推送并下发玩家（push_server.go）
+//   - 配置：LoadConfig（config.go）
 package gate
 
 import (
 	"context"
+	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"sync"
 	"time"
@@ -14,29 +24,30 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-var upgrader = websocket.Upgrader{
-	ReadBufferSize:  1024,
-	WriteBufferSize: 1024,
-	CheckOrigin:     func(r *http.Request) bool { return true },
-}
-
 // Server WS 网关：连接管理 + 认证 + 消息分发
 type Server struct {
 	addr       string
 	authSecret string
+	upgrader   websocket.Upgrader
 	conns      map[int64]ClientSession // playerId -> session
 	mu         sync.RWMutex
 	httpSrv    *http.Server
 	router     *Router
 }
 
+// NewServer 创建网关；router 提供路由能力（通常为 Router 实例）
 func NewServer(addr, authSecret string, router *Router) *Server {
 	mux := http.NewServeMux()
 	s := &Server{
 		addr:       addr,
 		authSecret: authSecret,
-		conns:      make(map[int64]ClientSession),
-		router:     router,
+		upgrader: websocket.Upgrader{
+			ReadBufferSize:  1024,
+			WriteBufferSize: 1024,
+			CheckOrigin:     func(r *http.Request) bool { return true }, // 开发默认放行；生产建议按域名/来源校验
+		},
+		conns:  make(map[int64]ClientSession),
+		router: router,
 		httpSrv: &http.Server{
 			Addr:    addr,
 			Handler: mux,
@@ -46,11 +57,16 @@ func NewServer(addr, authSecret string, router *Router) *Server {
 	return s
 }
 
+// Start 启动 WS 服务：先同步绑定端口（失败立即返回 error），再异步 Serve。
 func (s *Server) Start() error {
+	lis, err := net.Listen("tcp", s.addr)
+	if err != nil {
+		return fmt.Errorf("listen %s failed: %w", s.addr, err)
+	}
 	go func() {
 		log.Printf("ws server listen %s", s.addr)
-		if err := s.httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("listen serve error: %v", err)
+		if err := s.httpSrv.Serve(lis); err != nil && err != http.ErrServerClosed {
+			log.Printf("listen serve error: %v", err)
 		}
 	}()
 	return nil
@@ -75,7 +91,7 @@ func (s *Server) Stop() error {
 }
 
 func (s *Server) onWsConnect(w http.ResponseWriter, r *http.Request) {
-	wsConn, err := upgrader.Upgrade(w, r, nil)
+	wsConn, err := s.upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		log.Printf("upgrade ws err: %v", err)
 		return
@@ -93,7 +109,7 @@ func (s *Server) HandleMessage(sess ClientSession, pkt *pb.GateClientMsg) {
 			log.Printf("auth failed: %v player=%d seq=%s", err, sess.PlayerID(), pkt.Seq)
 			_ = sess.WriteMsg(&pb.GateClientMsg{
 				Seq:       pkt.Seq,
-				MsgType:   pb.MsgType_MSG_TYPE_TO_CLIENT,
+				MsgType:   pb.MsgType_MSG_TYPE_RESP,
 				PlayerId:  sess.PlayerID(),
 				ErrorCode: ErrCodeAuthFailed,
 			})
@@ -105,14 +121,14 @@ func (s *Server) HandleMessage(sess ClientSession, pkt *pb.GateClientMsg) {
 			sess.BindPlayer(pl.PlayerID)
 			s.BindPlayerConn(pl.PlayerID, sess)
 		}
-	} else if pkt.MsgType == pb.MsgType_MSG_TYPE_TO_SERVICE &&
+	} else if pkt.MsgType == pb.MsgType_MSG_TYPE_REQ &&
 		pkt.TargetServer != pb.ServerType_SERVER_TYPE_LOGIN &&
 		sess.PlayerID() == 0 {
 		// 未认证且不是登录请求：拒绝并断联（仅放行登录与心跳）
 		log.Printf("unauthorized msg rejected player=%d seq=%s", sess.PlayerID(), pkt.Seq)
 		_ = sess.WriteMsg(&pb.GateClientMsg{
 			Seq:       pkt.Seq,
-			MsgType:   pb.MsgType_MSG_TYPE_TO_CLIENT,
+			MsgType:   pb.MsgType_MSG_TYPE_RESP,
 			PlayerId:  sess.PlayerID(),
 			ErrorCode: ErrCodeAuthFailed,
 		})

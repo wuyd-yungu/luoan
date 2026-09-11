@@ -76,31 +76,37 @@ func (ServerType) EnumDescriptor() ([]byte, []int) {
 	return file_api_proto_gate_v1_gate_proto_rawDescGZIP(), []int{0}
 }
 
+// 消息类型：区分"方向 + 语义"，与协议号（cmd）正交。
+// 请求与响应对同一业务共用协议号（cmd），靠类型区分：REQ 客户端发出、RESP 服务端回应；
+// NOTIFY 是服务端主动推送（无对应请求）。
 type MsgType int32
 
 const (
-	MsgType_MSG_TYPE_UNKNOWN    MsgType = 0
-	MsgType_MSG_TYPE_TO_SERVICE MsgType = 1
-	MsgType_MSG_TYPE_TO_CLIENT  MsgType = 2
-	MsgType_MSG_TYPE_PING       MsgType = 3 // 心跳
-	MsgType_MSG_TYPE_PONG       MsgType = 4 // 心跳回包
+	MsgType_MSG_TYPE_UNKNOWN MsgType = 0
+	MsgType_MSG_TYPE_REQ     MsgType = 1 // 请求：客户端 -> 服务端
+	MsgType_MSG_TYPE_RESP    MsgType = 2 // 响应：服务端 -> 客户端，对应某个请求（cmd 与请求一致）
+	MsgType_MSG_TYPE_NOTIFY  MsgType = 3 // 通知：服务端主动 -> 客户端，无对应请求
+	MsgType_MSG_TYPE_PING    MsgType = 4 // 心跳
+	MsgType_MSG_TYPE_PONG    MsgType = 5 // 心跳回包
 )
 
 // Enum value maps for MsgType.
 var (
 	MsgType_name = map[int32]string{
 		0: "MSG_TYPE_UNKNOWN",
-		1: "MSG_TYPE_TO_SERVICE",
-		2: "MSG_TYPE_TO_CLIENT",
-		3: "MSG_TYPE_PING",
-		4: "MSG_TYPE_PONG",
+		1: "MSG_TYPE_REQ",
+		2: "MSG_TYPE_RESP",
+		3: "MSG_TYPE_NOTIFY",
+		4: "MSG_TYPE_PING",
+		5: "MSG_TYPE_PONG",
 	}
 	MsgType_value = map[string]int32{
-		"MSG_TYPE_UNKNOWN":    0,
-		"MSG_TYPE_TO_SERVICE": 1,
-		"MSG_TYPE_TO_CLIENT":  2,
-		"MSG_TYPE_PING":       3,
-		"MSG_TYPE_PONG":       4,
+		"MSG_TYPE_UNKNOWN": 0,
+		"MSG_TYPE_REQ":     1,
+		"MSG_TYPE_RESP":    2,
+		"MSG_TYPE_NOTIFY":  3,
+		"MSG_TYPE_PING":    4,
+		"MSG_TYPE_PONG":    5,
 	}
 )
 
@@ -405,9 +411,10 @@ func (x *BackendToGate) GetCmd() uint32 {
 // 后端 -> gate：主动推送消息给在线玩家（聊天广播、战斗状态同步等）
 type GatePushReq struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	PlayerId      int64                  `protobuf:"varint,1,opt,name=player_id,json=playerId,proto3" json:"player_id,omitempty"` // 目标玩家 ID（gate 按会话绑定推送）
-	Cmd           uint32                 `protobuf:"varint,2,opt,name=cmd,proto3" json:"cmd,omitempty"`                           // 协议号（原样带到客户端帧，客户端据此匹配）
-	Body          []byte                 `protobuf:"bytes,3,opt,name=body,proto3" json:"body,omitempty"`                          // 业务消息体
+	PlayerId      int64                  `protobuf:"varint,1,opt,name=player_id,json=playerId,proto3" json:"player_id,omitempty"`                  // 目标玩家 ID（gate 按会话绑定推送）
+	Cmd           uint32                 `protobuf:"varint,2,opt,name=cmd,proto3" json:"cmd,omitempty"`                                            // 协议号（原样带到客户端帧，客户端据此匹配）
+	Body          []byte                 `protobuf:"bytes,3,opt,name=body,proto3" json:"body,omitempty"`                                           // 业务消息体
+	MsgType       MsgType                `protobuf:"varint,4,opt,name=msg_type,json=msgType,proto3,enum=common.MsgType" json:"msg_type,omitempty"` // RESP（请求响应）/ NOTIFY（主动通知）；gate 原样透传到客户端帧
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -461,6 +468,13 @@ func (x *GatePushReq) GetBody() []byte {
 		return x.Body
 	}
 	return nil
+}
+
+func (x *GatePushReq) GetMsgType() MsgType {
+	if x != nil {
+		return x.MsgType
+	}
+	return MsgType_MSG_TYPE_UNKNOWN
 }
 
 type GatePushResp struct {
@@ -544,11 +558,12 @@ const file_api_proto_gate_v1_gate_proto_rawDesc = "" +
 	"\x04body\x18\x04 \x01(\fR\x04body\x12\x1d\n" +
 	"\n" +
 	"error_code\x18\x05 \x01(\x05R\terrorCode\x12\x10\n" +
-	"\x03cmd\x18\x06 \x01(\rR\x03cmd\"P\n" +
+	"\x03cmd\x18\x06 \x01(\rR\x03cmd\"|\n" +
 	"\vGatePushReq\x12\x1b\n" +
 	"\tplayer_id\x18\x01 \x01(\x03R\bplayerId\x12\x10\n" +
 	"\x03cmd\x18\x02 \x01(\rR\x03cmd\x12\x12\n" +
-	"\x04body\x18\x03 \x01(\fR\x04body\"?\n" +
+	"\x04body\x18\x03 \x01(\fR\x04body\x12*\n" +
+	"\bmsg_type\x18\x04 \x01(\x0e2\x0f.common.MsgTypeR\amsgType\"?\n" +
 	"\fGatePushResp\x12\x1d\n" +
 	"\n" +
 	"error_code\x18\x01 \x01(\x05R\terrorCode\x12\x10\n" +
@@ -559,13 +574,14 @@ const file_api_proto_gate_v1_gate_proto_rawDesc = "" +
 	"\x11SERVER_TYPE_LOGIC\x10\x01\x12\x14\n" +
 	"\x10SERVER_TYPE_CHAT\x10\x02\x12\x16\n" +
 	"\x12SERVER_TYPE_BATTLE\x10\x03\x12\x15\n" +
-	"\x11SERVER_TYPE_LOGIN\x10\x04*v\n" +
+	"\x11SERVER_TYPE_LOGIN\x10\x04*\x7f\n" +
 	"\aMsgType\x12\x14\n" +
-	"\x10MSG_TYPE_UNKNOWN\x10\x00\x12\x17\n" +
-	"\x13MSG_TYPE_TO_SERVICE\x10\x01\x12\x16\n" +
-	"\x12MSG_TYPE_TO_CLIENT\x10\x02\x12\x11\n" +
-	"\rMSG_TYPE_PING\x10\x03\x12\x11\n" +
-	"\rMSG_TYPE_PONG\x10\x042F\n" +
+	"\x10MSG_TYPE_UNKNOWN\x10\x00\x12\x10\n" +
+	"\fMSG_TYPE_REQ\x10\x01\x12\x11\n" +
+	"\rMSG_TYPE_RESP\x10\x02\x12\x13\n" +
+	"\x0fMSG_TYPE_NOTIFY\x10\x03\x12\x11\n" +
+	"\rMSG_TYPE_PING\x10\x04\x12\x11\n" +
+	"\rMSG_TYPE_PONG\x10\x052F\n" +
 	"\vGateService\x127\n" +
 	"\aForward\x12\x15.common.GateToBackend\x1a\x15.common.BackendToGate2D\n" +
 	"\x0fGatePushService\x121\n" +
@@ -598,15 +614,16 @@ var file_api_proto_gate_v1_gate_proto_depIdxs = []int32{
 	1, // 0: common.GateClientMsg.msg_type:type_name -> common.MsgType
 	0, // 1: common.GateClientMsg.target_server:type_name -> common.ServerType
 	1, // 2: common.BackendToGate.msg_type:type_name -> common.MsgType
-	3, // 3: common.GateService.Forward:input_type -> common.GateToBackend
-	5, // 4: common.GatePushService.Push:input_type -> common.GatePushReq
-	4, // 5: common.GateService.Forward:output_type -> common.BackendToGate
-	6, // 6: common.GatePushService.Push:output_type -> common.GatePushResp
-	5, // [5:7] is the sub-list for method output_type
-	3, // [3:5] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	1, // 3: common.GatePushReq.msg_type:type_name -> common.MsgType
+	3, // 4: common.GateService.Forward:input_type -> common.GateToBackend
+	5, // 5: common.GatePushService.Push:input_type -> common.GatePushReq
+	4, // 6: common.GateService.Forward:output_type -> common.BackendToGate
+	6, // 7: common.GatePushService.Push:output_type -> common.GatePushResp
+	6, // [6:8] is the sub-list for method output_type
+	4, // [4:6] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_api_proto_gate_v1_gate_proto_init() }

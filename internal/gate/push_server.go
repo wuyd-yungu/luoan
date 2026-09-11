@@ -25,16 +25,21 @@ func (p *PushServer) Push(ctx context.Context, req *pb.GatePushReq) (*pb.GatePus
 	if req == nil || req.PlayerId == 0 {
 		return &pb.GatePushResp{ErrorCode: 1, Msg: "invalid push req"}, nil
 	}
+	// 消息类型原样透传（RESP 响应 / NOTIFY 通知）；未指定时默认 RESP
+	msgType := req.MsgType
+	if msgType != pb.MsgType_MSG_TYPE_RESP && msgType != pb.MsgType_MSG_TYPE_NOTIFY {
+		msgType = pb.MsgType_MSG_TYPE_RESP
+	}
 	msg := &pb.GateClientMsg{
-		MsgType:  pb.MsgType_MSG_TYPE_TO_CLIENT,
+		MsgType:  msgType,
 		PlayerId: req.PlayerId,
 		Cmd:      req.Cmd,
 		Body:     req.Body,
 	}
 	if err := p.server.SendToClient(req.PlayerId, msg); err != nil {
-		log.Printf("[gate-push] push player=%d cmd=%d failed: %v", req.PlayerId, req.Cmd, err)
+		log.Printf("[gate-push] push player=%d type=%d cmd=%d failed: %v", req.PlayerId, msgType, req.Cmd, err)
 		return &pb.GatePushResp{ErrorCode: 1, Msg: "player not online or write failed"}, nil
 	}
-	log.Printf("[gate-push] pushed player=%d cmd=%d body_len=%d", req.PlayerId, req.Cmd, len(req.Body))
+	log.Printf("[gate-push] pushed player=%d type=%d cmd=%d body_len=%d", req.PlayerId, msgType, req.Cmd, len(req.Body))
 	return &pb.GatePushResp{ErrorCode: 0, Msg: "ok"}, nil
 }

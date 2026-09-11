@@ -14,7 +14,12 @@ mongo:
   uri: "mongodb://localhost:27017"
   db: "luoan"
 
+config_db: "luoan-config"  # 策划配置表库（GM 刷新时从该库重载）
+
 redis:
   addr: "localhost:6379"
   password: ""
   db: 0
+
+tables:
+  dir: "configs/tables"  # 策划配置表目录（进程启动时一次性加载）

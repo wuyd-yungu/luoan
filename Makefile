@@ -1,10 +1,13 @@
 # luoan 游戏服务器 - 统一构建入口
 # 用法：make build / make gate / make login / make logic / make chat / make battle / make proto / make vet
 
-.PHONY: build gate login logic chat battle proto proto-doc vet tidy fmt
+.PHONY: build gate login logic chat battle proto proto-doc vet test tidy fmt
 
 build:
 	go build ./...
+
+test:
+	go test ./...
 
 gate:
 	go run ./cmd/gate -config=configs/gate/gate.yaml
@@ -33,5 +36,9 @@ vet:
 tidy:
 	go mod tidy
 
+# 用 go fmt 包路径格式化（跨平台；不含 api/ 生成代码，生成代码勿格式化）
 fmt:
-	gofmt -w $$(find . -name '*.go' -not -path './api/gate/v1/*')
+	go fmt ./cmd/... ./internal/... ./data/...
+
+fmt-check:
+	go fmt -l ./cmd/... ./internal/... ./data/...

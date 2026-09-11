@@ -20,7 +20,8 @@ luoan/
 │   ├── backend/            # 后端服务框架：Handler 接口 + Pusher 推送
 │   ├── gate/               # 网关：会话、路由、转发、JWT 校验、Push 服务
 │   ├── login/              # 登录服务（HTTP /login + gRPC 兼容 + 注册 etcd）
-│   ├── logic/              # 游戏逻辑（玩家内存态 + 协议注册表）
+│   ├── config/             # 策划配置表全局管理器（luoan-config 库 + 热刷新）
+│   ├── logic/              # 游戏逻辑（玩家模块化容器 + 登录流水线 + 协议注册表）
 │   ├── chat/               # 聊天服务（房间 + 广播推送）
 │   ├── battle/             # 战斗服务（战场 + 移动同步推送）
 │   ├── token/              # JWT 签发/校验（HS256）
@@ -29,6 +30,7 @@ luoan/
 │   ├── entity/             # 数据库实体：Account / Player
 │   └── service/            # Mongo/Redis 封装 + AccountService/PlayerService
 ├── configs/                # 集中配置（gate/login/logic/chat/battle）
+│   └── tables/             # 策划表 CSV（首次启动播种到 luoan-config 库）
 ├── docs/                   # 文档（协议表、架构、贡献指南）
 ├── docker-compose.yml      # 本地依赖（etcd；Mongo/Redis 见 QUICKSTART）
 ├── Makefile                # build / run / proto / proto-doc / vet / fmt
@@ -81,11 +83,23 @@ client ──WS 帧(GateClientMsg: target_server+cmd+token)──► gate
 - 后续固定命中同一实例（断线自动清理）；玩家首次随机分布天然均衡
 - 有玩家内存态的服务（logic 的 PlayerSession）依赖此机制
 
-### 玩家内存态
+### 玩家内存态（模块化容器）
 
-- `CMD_ENTER_GAME`（cmd=4）时 logic 从 Redis/Mongo 加载玩家档案进内存（PlayerSession）
-- 未进入游戏的其他协议被拒绝（ErrorCode=100）
-- 重复 EnterGame 幂等复用内存数据
+- `CMD_ENTER_GAME`（cmd=4）时 logic 创建 `player.Player` 容器：按工厂列表实例化一组
+  Service（PlayerService/BagService/TaskService），分阶段跑登录流水线
+  （`OnInit` 初始化内存 → `OnLogin` 从 DB/配置表加载玩家数据），完成后进入 Ready 态
+- 业务代码通过 `player.Get[*svc.BagService](p)` 泛型取模块，模块间可通过容器互相访问
+  （如任务领奖调背包加道具）
+- 未进入游戏的其他协议被拒绝（ErrorCode=100）；重复 EnterGame 幂等复用内存容器
+
+### 策划配置表（全局共享 + 热刷新）
+
+- 配置表是所有玩家共用的**静态数据**，与玩家动态数据完全分离
+- 启动时 logic 从 MongoDB 的 **`luoan-config` 库**加载全部表进内存（集合名 = 表名，
+  每行一个文档）；首次启动集合为空时自动从 `configs/tables/*.csv` 播种
+- 任何代码通过全局单例类型化读取：`tab, ok := config.Of[config.CfgTask]()`
+- **GM 热刷新**：发 `CMD_RELOAD_CONFIG`（cmd=6，tables 为空则全量），logic 从库重载
+  对应表并原子替换内存（读锁保护，旧引用安全），`config.Configs.Version(name)` 可查刷新次数
 
 ### 协议分发
 
@@ -108,7 +122,8 @@ client ──WS 帧(GateClientMsg: target_server+cmd+token)──► gate
 
 | 存储 | 用途 | 说明 |
 | --- | --- | --- |
-| MongoDB（库 `luoan`） | 持久化 | `accounts`（bcrypt 哈希）、`players`（玩家档案） |
+| MongoDB（库 `luoan`） | 玩家数据持久化 | `accounts`（bcrypt 哈希）、`players`（玩家档案） |
+| MongoDB（库 `luoan-config`） | 策划配置表 | 集合 = 表名，每行一个文档；GM 刷新从此库重载 |
 | Redis | 热数据缓存 | `luoan:player:{id}`（24h TTL），miss 回源 Mongo 并回填 |
 
 - login 启动时灌入种子账号（`test/123456`→1001、`alice/pass`→1002，不存在才插入）

@@ -10,6 +10,7 @@ package backend
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"net"
@@ -44,9 +45,9 @@ type Handler interface {
 }
 
 // ConfigAware 可选接口：Handler 需要读取自己的 yaml 配置时实现，
-// 框架在启动时把已加载的 viper 实例传给它。
+// 框架在启动时把已加载的 viper 实例传给它；返回 error 时框架中止启动。
 type ConfigAware interface {
-	Configure(v *viper.Viper)
+	Configure(v *viper.Viper) error
 }
 
 // Server 后端服务框架：包装 gRPC 服务 + etcd 注册 + 优雅退出
@@ -69,7 +70,9 @@ func (s *Server) Run(configPath string) error {
 
 	// 业务 Handler 自定义配置回调
 	if ca, ok := s.handler.(ConfigAware); ok {
-		ca.Configure(v)
+		if err := ca.Configure(v); err != nil {
+			return fmt.Errorf("configure %s failed: %w", s.handler.ServiceName(), err)
+		}
 	}
 
 	// 1. 连接 etcd
@@ -99,7 +102,7 @@ func (s *Server) Run(configPath string) error {
 	pusher := EnsurePusher(s.handler, disc)
 	defer pusher.Close()
 
-	// 3. 启动 gRPC 服务
+	// 4. 启动 gRPC 服务
 	lis, err := net.Listen("tcp", cfg.GRPCAddr)
 	if err != nil {
 		return fmt.Errorf("listen %s failed: %w", cfg.GRPCAddr, err)
@@ -120,24 +123,46 @@ func (s *Server) Run(configPath string) error {
 	return s.srv.Serve(lis)
 }
 
+// errorCoder 可选错误接口：Handle 返回的 error 实现 ErrorCode() 时，
+// 框架用该码回给客户端；否则使用默认 ErrCodeBackendInternal。
+type errorCoder interface {
+	ErrorCode() int32
+}
+
+// ErrNoReply 哨兵：Handler 已自行推送响应给客户端（p.ToClient），无需框架回包。
+// Handler.Handle 成功且响应已推送时返回它，Forward 会返回空回包（gate 侧不下发）。
+var ErrNoReply = errors.New("handler replied via push, no reply body")
+
 // Forward 实现 GateService：把消息交给业务 Handler，组装回包
 func (s *Server) Forward(ctx context.Context, req *pb.GateToBackend) (*pb.BackendToGate, error) {
 	log.Printf("[%s] recv player=%d seq=%s cmd=%d body=%q", s.handler.ServiceName(), req.PlayerId, req.Seq, req.Cmd, req.Body)
 	body, err := s.handler.Handle(ctx, req.PlayerId, req.Cmd, req.Body)
+	if errors.Is(err, ErrNoReply) {
+		// 已推送：返回空回包（MsgType 标记 + 空 Body/ErrorCode，gate 侧不下发）
+		return &pb.BackendToGate{
+			Seq:      req.Seq,
+			PlayerId: req.PlayerId,
+			MsgType:  pb.MsgType_MSG_TYPE_RESP,
+		}, nil
+	}
 	if err != nil {
 		log.Printf("[%s] handle err: %v player=%d seq=%s cmd=%d", s.handler.ServiceName(), err, req.PlayerId, req.Seq, req.Cmd)
+		code := int32(ErrCodeBackendInternal)
+		if ec, ok := err.(errorCoder); ok {
+			code = ec.ErrorCode()
+		}
 		return &pb.BackendToGate{
 			Seq:       req.Seq,
 			PlayerId:  req.PlayerId,
-			MsgType:   pb.MsgType_MSG_TYPE_TO_CLIENT,
+			MsgType:   pb.MsgType_MSG_TYPE_RESP,
 			Cmd:       req.Cmd,
-			ErrorCode: ErrCodeBackendInternal,
+			ErrorCode: code,
 		}, nil
 	}
 	return &pb.BackendToGate{
 		Seq:      req.Seq,
 		PlayerId: req.PlayerId,
-		MsgType:  pb.MsgType_MSG_TYPE_TO_CLIENT,
+		MsgType:  pb.MsgType_MSG_TYPE_RESP,
 		Cmd:      req.Cmd,
 		Body:     body,
 	}, nil

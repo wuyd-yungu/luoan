@@ -1,3 +1,8 @@
+// Package etcd etcd 基础设施：连接封装、服务注册（registry）、服务发现（discovery）。
+//
+// 服务注册路径：/micro/{env}/services/{serviceName}/{instanceID}，TTL 租约自动续期，
+// 断线自动重注册；服务发现 watch 实例变化并按权重随机选实例（过滤非 online）。
+// 连接被 registry/discovery 共享复用（GetRawClient），由调用方统一关闭。
 package etcd
 
 import (

@@ -8,8 +8,17 @@ import (
 
 	pb "luoan/api/gate/v1"
 
-	"luoan/internal/etcd/discovery"
+	"luoan/internal/etcd"
 )
+
+// InstanceSelector 服务实例选择器：路由层只依赖这个最小接口，
+// 生产实现为 discovery.EtcdDiscovery，测试可注入内存实现。
+type InstanceSelector interface {
+	// WatchService 开始监听指定服务
+	WatchService(serviceName string) error
+	// SelectOne 选一个可用实例
+	SelectOne(serviceName string) (*etcd.ServiceInstance, error)
+}
 
 // 错误码约定（与 gateserver 框架一致）：
 // 0 成功；1-99 网关层错误；>=100 后端业务错误
@@ -49,7 +58,7 @@ type Forwarder interface {
 // 从 etcd 选一个实例并记录 playerID -> 实例 的绑定；后续该玩家的消息固定发往该实例，
 // 保证玩家会话始终落在同一个后端实例（断线时由 Server 调用 UnbindPlayer 清理）。
 type Router struct {
-	disc           *discovery.EtcdDiscovery
+	disc           InstanceSelector
 	forwarder      Forwarder
 	defaultTimeout time.Duration
 	timeouts       map[pb.ServerType]time.Duration // 按服务类型分级超时
@@ -59,7 +68,7 @@ type Router struct {
 }
 
 // NewRouter 创建路由；timeouts 为空时全部使用 defaultTimeout
-func NewRouter(disc *discovery.EtcdDiscovery, f Forwarder, defaultTimeout time.Duration, timeouts map[pb.ServerType]time.Duration) *Router {
+func NewRouter(disc InstanceSelector, f Forwarder, defaultTimeout time.Duration, timeouts map[pb.ServerType]time.Duration) *Router {
 	if defaultTimeout <= 0 {
 		defaultTimeout = 3 * time.Second
 	}
@@ -113,7 +122,7 @@ func (r *Router) HandleMessage(sess ClientSession, pkt *pb.GateClientMsg) {
 	switch pkt.MsgType {
 	case pb.MsgType_MSG_TYPE_PING:
 		r.handlePing(sess, pkt)
-	case pb.MsgType_MSG_TYPE_TO_SERVICE:
+	case pb.MsgType_MSG_TYPE_REQ:
 		r.forwardToService(sess, pkt)
 	default:
 		log.Printf("unknown msg type:%v player=%d", pkt.MsgType, sess.PlayerID())
@@ -158,7 +167,7 @@ func (r *Router) forwardToService(sess ClientSession, pkt *pb.GateClientMsg) {
 		log.Printf("invalid target server %v player=%d seq=%s", pkt.TargetServer, sess.PlayerID(), pkt.Seq)
 		_ = sess.WriteMsg(&pb.GateClientMsg{
 			Seq:       pkt.Seq,
-			MsgType:   pb.MsgType_MSG_TYPE_TO_CLIENT,
+			MsgType:   pb.MsgType_MSG_TYPE_RESP,
 			PlayerId:  sess.PlayerID(),
 			ErrorCode: ErrCodeForwardFailed,
 		})
@@ -171,7 +180,7 @@ func (r *Router) forwardToService(sess ClientSession, pkt *pb.GateClientMsg) {
 			log.Printf("select instance of %s failed: %v player=%d seq=%s", svcName, err, sess.PlayerID(), pkt.Seq)
 			_ = sess.WriteMsg(&pb.GateClientMsg{
 				Seq:       pkt.Seq,
-				MsgType:   pb.MsgType_MSG_TYPE_TO_CLIENT,
+				MsgType:   pb.MsgType_MSG_TYPE_RESP,
 				PlayerId:  sess.PlayerID(),
 				ErrorCode: ErrCodeForwardFailed,
 			})
@@ -189,10 +198,15 @@ func (r *Router) forwardToService(sess ClientSession, pkt *pb.GateClientMsg) {
 		// 返回错误码给客户端，由客户端决定是否重发；游戏指令不自动重试
 		_ = sess.WriteMsg(&pb.GateClientMsg{
 			Seq:       pkt.Seq,
-			MsgType:   pb.MsgType_MSG_TYPE_TO_CLIENT,
+			MsgType:   pb.MsgType_MSG_TYPE_RESP,
 			PlayerId:  sess.PlayerID(),
 			ErrorCode: ErrCodeForwardFailed,
 		})
+		return
+	}
+
+	// 后端已自行推送响应（无回包体、无错误码）：不再下发，避免客户端收到空消息
+	if resp.ErrorCode == 0 && len(resp.Body) == 0 {
 		return
 	}
 

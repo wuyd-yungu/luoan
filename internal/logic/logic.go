@@ -1,94 +1,126 @@
-// Package logic 游戏逻辑服务业务实现。
+// Package logic 游戏逻辑服务（门面 + 装配）。
 //
-// 协议分发：帧头 cmd 即协议号，logic 按注册表分发到对应处理函数。
-// 玩家内存态：登录换 JWT 后，客户端发 CMD_ENTER_GAME（cmd=4），logic 把玩家数据
-// 加载进内存（PlayerSession）；gate 的粘性路由保证该玩家后续请求固定落在本实例，
-// 之后所有协议直接从内存读取玩家数据，无需重新组装。
-// 玩家数据持久化在 MongoDB（库 luoan，集合 players），热数据缓存 Redis，
-// 数据访问复用独立库 luoan-data（data/service + data/entity）。
-// 协议定义见 api/proto/logic/v1/logic.proto（协议号枚举 + 请求/响应结构体），
-// body 为对应消息的 proto 序列化内容。
-// 新增一个协议只需：写一个 (ctx, sess, body) 处理函数，在 New 里 Register 一行。
+// 分层职责：
+//   - LogicHandler（本文件）：门面。实现 backend.Handler，负责装配与协议分发，无业务细节
+//   - Registry：协议注册表（协议号 -> 处理函数）
+//   - SessionManager：在线玩家表
+//   - LoginOrchestrator：登录编排（建容器、跑流水线、上下线）
+//   - handlers.go：框架协议处理（进入游戏/回显/探测/配置刷新）
+//   - player 包：玩家容器 + 模块生命周期 + 模块注册表
+//   - module 包：业务模块目录（bag/task/attr），每个业务一个目录、一个包，
+//     包内 register（注册）/manager（数据与业务）/每协议一个文件（Cmd 常量 + 处理函数）
+//
+// 协议来源：
+//   - 框架协议（CMD_ENTER_GAME/CMD_ECHO/CMD_PROBE/CMD_RELOAD_CONFIG）：本文件注册
+//   - 模块协议（CMD_PLAYER_INFO/CMD_TASK_LIST/CMD_BAG_LIST）：各模块 init 自注册后统一收集
+//
+// 登录链路：CMD_ENTER_GAME 由 Handle 特殊放行 -> LoginOrchestrator.Enter
+// 建容器并跑各模块 OnInit -> OnLogin，成功后登记在线表；handleEnterGame 收集
+// 各模块 LoginData 组装统一 EnterGameResp.modules。其余协议要求玩家已 Ready，
+// 否则回错误码 102。gate 粘性路由保证玩家请求固定落在本实例。
+//
+// 新增一个模块：internal/logic/module 下建业务目录，init() 里 player.RegisterModule
+// （类型 + 工厂 + 协议列表），框架零改动。
 package logic
 
 import (
 	"context"
 	"fmt"
 	"log"
-	"sync"
-	"time"
 
-	logicv1 "luoan/api/logic/v1"
 	"luoan-data/service"
+	logicv1 "luoan/api/logic/v1"
+	"luoan/internal/backend"
+	"luoan/internal/config"
+	"luoan/internal/logic/player"
+
+	// 业务模块副作用导入：触发各模块 init 自注册（类型/工厂/协议）
+	_ "luoan/internal/logic/module/attr"
+	_ "luoan/internal/logic/module/bag"
+	_ "luoan/internal/logic/module/task"
 
 	"github.com/spf13/viper"
 	"google.golang.org/protobuf/proto"
 )
 
-// 协议号常量（与 api/proto/logic/v1/logic.proto 的 Cmd 枚举一致）
+// 框架协议号常量（与 api/proto/logic/v1/logic.proto 的 Cmd 枚举一致）。
+// 请求与响应对同一业务共用同一个协议号，方向/语义由帧头 msg_type 区分
+// （REQ 请求 / RESP 响应 / NOTIFY 通知）。
 const (
-	CmdPlayerInfo = uint32(logicv1.Cmd_CMD_PLAYER_INFO) // 玩家信息
-	CmdEcho       = uint32(logicv1.Cmd_CMD_ECHO)        // 通用回显（调试）
-	CmdProbe      = uint32(logicv1.Cmd_CMD_PROBE)       // 链路探测
-	CmdEnterGame  = uint32(logicv1.Cmd_CMD_ENTER_GAME)  // 进入游戏：加载玩家数据到内存
+	CmdEnterGame    = uint32(logicv1.Cmd_CMD_ENTER_GAME)    // 进入游戏：创建玩家并加载数据
+	CmdEcho         = uint32(logicv1.Cmd_CMD_ECHO)          // 通用回显（调试）
+	CmdProbe        = uint32(logicv1.Cmd_CMD_PROBE)         // 链路探测
+	CmdReloadConfig = uint32(logicv1.Cmd_CMD_RELOAD_CONFIG) // 配置热刷新（GM）
 )
 
-// PlayerSession 玩家内存会话：玩家进入游戏后驻留在本实例内存中的玩家数据。
-// 所有需要玩家数据的协议直接从这里读，避免每次请求重新组装。
-type PlayerSession struct {
-	PlayerID int64
-	Name     string
-	Level    int32
-	EnterAt  time.Time
-}
-
-// HandlerFunc 单个协议的处理函数；sess 为玩家内存会话（进入游戏后非 nil）
-type HandlerFunc func(ctx context.Context, sess *PlayerSession, body []byte) ([]byte, error)
-
-// LogicHandler 游戏逻辑服务业务处理器：协议号 -> 处理函数 注册表 + 玩家内存会话
+// LogicHandler 逻辑服务门面：协议分发 + 生命周期装配（backend.Handler 实现）
 type LogicHandler struct {
-	handlers map[uint32]HandlerFunc
-	players  *service.PlayerService // 玩家数据访问（Redis 缓存 + MongoDB，复用 luoan-data）
-
-	mu       sync.RWMutex
-	sessions map[int64]*PlayerSession // playerID -> 内存玩家数据
+	reg      *Registry          // 协议注册表
+	sessions *SessionManager    // 在线玩家表
+	login    *LoginOrchestrator // 登录编排
+	pusher   *backend.Pusher    // 推送器（backend 注入，玩家响应/服务器主动推送走它）
 }
 
-// New 创建处理器并注册内置协议
+// New 创建处理器：装配注册表、在线表、登录编排，注册框架协议 + 收集模块协议
 func New() *LogicHandler {
 	h := &LogicHandler{
-		handlers: make(map[uint32]HandlerFunc),
-		sessions: make(map[int64]*PlayerSession),
+		reg:      NewRegistry(),
+		sessions: NewSessionManager(),
 	}
-	h.Register(CmdPlayerInfo, h.playerInfo)
-	h.Register(CmdEcho, h.echo)
-	h.Register(CmdProbe, h.probe)
-	h.Register(CmdEnterGame, h.enterGame)
-	return h
-}
 
-// Register 注册协议号对应的处理函数；重复注册覆盖
-func (h *LogicHandler) Register(cmd uint32, fn HandlerFunc) {
-	if h.handlers == nil {
-		h.handlers = make(map[uint32]HandlerFunc)
+	// 模块清单：从注册表收集工厂与协议（各 svc 模块 init 已自注册）
+	modules := player.Modules()
+	factories := make([]player.Factory, 0, len(modules))
+	for _, m := range modules {
+		factories = append(factories, m.New)
 	}
-	h.handlers[cmd] = fn
+	h.login = NewLoginOrchestrator(h.sessions, factories)
+
+	// 框架协议
+	h.reg.Register(player.NewProtocol(enterGameHandler{}))
+	h.reg.Register(player.NewProtocol(echoHandler{}))
+	h.reg.Register(player.NewProtocol(probeHandler{}))
+	h.reg.Register(player.NewProtocol(reloadConfigHandler{}))
+
+	// 模块协议：注册表收集，模块间协议号互不冲突
+	for _, m := range modules {
+		for _, pr := range m.Protocols {
+			h.reg.Register(pr)
+		}
+	}
+	log.Printf("[logic] modules=%d protocols=%d", len(modules), h.reg.Count())
+	return h
 }
 
 func (h *LogicHandler) ServiceName() string { return "logic" }
 
-// Configure 读取 mongo/redis 配置并初始化玩家数据服务（框架回调）
-func (h *LogicHandler) Configure(v *viper.Viper) {
+// SetupPusher 框架注入推送器（实现 backend.PushAware）：
+// 进游戏时绑定到玩家，业务 handler 的 p.Respond / p.Notify 走它推给 gate。
+func (h *LogicHandler) SetupPusher(p *backend.Pusher) {
+	h.pusher = p
+	h.login.SetPusher(func(playerID int64) player.PushFunc {
+		return func(msgType uint32, cmd uint32, body []byte) error {
+			ctx, cancel := backend.PushCtx()
+			defer cancel()
+			return p.Push(ctx, playerID, msgType, cmd, body)
+		}
+	})
+	log.Printf("[logic] pusher ready")
+}
+
+// Configure 读取配置并初始化数据层 + 配置表（框架回调）。
+// 初始化失败返回 error，由框架中止启动（不直接退出进程）。
+func (h *LogicHandler) Configure(v *viper.Viper) error {
 	ctx := context.Background()
 
 	mongoURI := v.GetString("mongo.uri")
 	db := v.GetString("mongo.db")
 	if mongoURI == "" {
-		log.Fatalf("[logic] config mongo.uri missing")
+		return fmt.Errorf("[logic] config mongo.uri missing")
 	}
 	m, err := service.NewMongo(ctx, mongoURI, db)
 	if err != nil {
-		log.Fatalf("[logic] init mongo failed: %v", err)
+		return fmt.Errorf("[logic] init mongo failed: %w", err)
 	}
 
 	redisAddr := v.GetString("redis.addr")
@@ -97,122 +129,84 @@ func (h *LogicHandler) Configure(v *viper.Viper) {
 	}
 	rdb, err := service.NewRedis(ctx, redisAddr, v.GetString("redis.password"), v.GetInt("redis.db"))
 	if err != nil {
-		log.Fatalf("[logic] init redis failed: %v", err)
+		return fmt.Errorf("[logic] init redis failed: %w", err)
 	}
 
-	h.players = service.NewPlayerService(m.DB(), rdb.Client())
-	log.Printf("[logic] data ready mongo=%s db=%s redis=%s", mongoURI, db, redisAddr)
+	// 策划配置表：全局单例，启动时从 luoan-config 库加载（集合为空时先播种 CSV）
+	tablesDir := v.GetString("tables.dir")
+	if tablesDir == "" {
+		tablesDir = "configs/tables"
+	}
+	configDB := v.GetString("config_db")
+	if configDB == "" {
+		configDB = "luoan-config"
+	}
+	cstore := config.NewMongoStore(m.Database(configDB))
+	config.InitConfigs(cstore, tablesDir)
+	if err := config.Configs.Init(ctx); err != nil {
+		return fmt.Errorf("[logic] load config tables failed: %w", err)
+	}
+
+	// 注入玩家档案读取（Redis 缓存优先，miss 回源 MongoDB，无则自动建档）
+	players := service.NewPlayerService(m.DB(), rdb.Client())
+	h.login.SetProfileLoader(func(ctx context.Context, playerID int64) (string, int32) {
+		name, level := fmt.Sprintf("player-%d", playerID), int32(1)
+		if p, err := players.GetOrCreate(ctx, playerID); err == nil {
+			name, level = p.Name, p.Level
+		} else {
+			log.Printf("[logic] load player %d profile failed: %v, use defaults", playerID, err)
+		}
+		return name, level
+	})
+
+	log.Printf("[logic] data ready mongo=%s db=%s redis=%s config_db=%s tables=%s",
+		mongoURI, db, redisAddr, configDB, tablesDir)
+	return nil
 }
 
-// Handle 按协议号分发。
-// CMD_ENTER_GAME：玩家数据加载进内存（已进入则幂等直接返回）；
-// 其他协议：要求玩家已进入游戏（内存有数据），否则报错（框架回 ErrorCode=100）。
+// Handle 按协议号分发（backend.Handler 实现）。
+// CMD_ENTER_GAME：经 LoginOrchestrator 登录（已在线幂等复用），失败回错误码 101；
+// 其他协议：要求玩家已 Ready，否则回错误码 102。
+// 分发统一：按 Cmd 找到 Protocol -> New() 出请求实例 -> Unmarshal body -> Do(ctx, p, req)
+// （处理器内拿到强类型请求，响应经 p.ToClient 推送，不返回回包体）。
+// 成功且已推送返回 backend.ErrNoReply（框架回空包，gate 不下发）；失败返回 error。
 func (h *LogicHandler) Handle(ctx context.Context, playerID int64, cmd uint32, body []byte) ([]byte, error) {
-	fn, ok := h.handlers[cmd]
+	pr, ok := h.reg.Lookup(cmd)
 	if !ok {
-		return nil, fmt.Errorf("logic: unknown cmd %d", cmd)
+		return nil, NewError(ErrCodeUnknownCmd, "unknown cmd %d", cmd)
 	}
 
 	if cmd == CmdEnterGame {
-		sess := h.getSession(playerID)
-		if sess == nil {
-			sess = h.loadPlayer(ctx, playerID)
-			h.setSession(sess)
-			log.Printf("[logic] player %d enter game, data loaded: name=%s level=%d", playerID, sess.Name, sess.Level)
-		} else {
-			log.Printf("[logic] player %d already in game, reuse memory data", playerID)
+		p, err := h.login.Enter(ctx, playerID)
+		if err != nil {
+			return nil, NewError(ErrCodeEnterFailed, "enter game: %v", err)
 		}
-		return fn(ctx, sess, body)
+		return nil, h.dispatch(ctx, pr, p, body)
 	}
 
-	sess := h.getSession(playerID)
-	if sess == nil {
-		return nil, fmt.Errorf("logic: player %d not in game, send CMD_ENTER_GAME first", playerID)
+	p := h.sessions.Get(playerID)
+	if p == nil || !p.Ready() {
+		return nil, NewError(ErrCodeNotReady, "player %d not ready, send CMD_ENTER_GAME first", playerID)
 	}
 	log.Printf("[logic] dispatch cmd=%d player=%d body_len=%d", cmd, playerID, len(body))
-	return fn(ctx, sess, body)
+	return nil, h.dispatch(ctx, pr, p, body)
 }
 
-// ============ 玩家内存态管理 ============
-
-// loadPlayer 把玩家数据加载进内存：Redis 缓存优先，miss 回源 MongoDB（无则自动建档）
-func (h *LogicHandler) loadPlayer(ctx context.Context, playerID int64) *PlayerSession {
-	p, err := h.players.GetOrCreate(ctx, playerID)
-	if err != nil {
-		log.Printf("[logic] load player %d failed: %v", playerID, err)
-		return &PlayerSession{
-			PlayerID: playerID,
-			Name:     fmt.Sprintf("player-%d", playerID),
-			Level:    1,
-			EnterAt:  time.Now(),
-		}
+// dispatch 统一分发：按协议声明的请求类型反序列化，调用处理器（处理器自行推送响应）。
+// 返回 nil 表示已推送成功，由 Handle 转成 backend.ErrNoReply。
+func (h *LogicHandler) dispatch(ctx context.Context, pr player.Protocol, p *player.Player, body []byte) error {
+	req := pr.New()
+	if err := proto.Unmarshal(body, req); err != nil {
+		return fmt.Errorf("cmd %d: bad body: %w", pr.Cmd, err)
 	}
-	return &PlayerSession{
-		PlayerID: p.PlayerID,
-		Name:     p.Name,
-		Level:    p.Level,
-		EnterAt:  time.Now(),
+	if err := pr.Do(ctx, p, req); err != nil {
+		return err
 	}
+	return backend.ErrNoReply
 }
 
-func (h *LogicHandler) getSession(playerID int64) *PlayerSession {
-	h.mu.RLock()
-	defer h.mu.RUnlock()
-	return h.sessions[playerID]
-}
-
-func (h *LogicHandler) setSession(sess *PlayerSession) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	h.sessions[sess.PlayerID] = sess
-}
-
-// ============ 协议处理 ============
-
-// enterGame cmd=4：返回进入游戏结果（玩家数据已加载）
-func (h *LogicHandler) enterGame(ctx context.Context, sess *PlayerSession, body []byte) ([]byte, error) {
-	resp := &logicv1.EnterGameResp{
-		Code:     0,
-		Msg:      "enter game ok",
-		PlayerId: sess.PlayerID,
-		Name:     sess.Name,
-		Level:    sess.Level,
-	}
-	return proto.Marshal(resp)
-}
-
-// playerInfo cmd=1：从内存玩家数据返回玩家信息
-func (h *LogicHandler) playerInfo(ctx context.Context, sess *PlayerSession, body []byte) ([]byte, error) {
-	resp := &logicv1.PlayerInfoResp{
-		PlayerId: sess.PlayerID,
-		Name:     sess.Name,
-		Level:    sess.Level,
-		Info:     "player online",
-	}
-	return proto.Marshal(resp)
-}
-
-// echo cmd=2：原样回显
-func (h *LogicHandler) echo(ctx context.Context, sess *PlayerSession, body []byte) ([]byte, error) {
-	var req logicv1.EchoReq
-	if err := proto.Unmarshal(body, &req); err != nil {
-		return nil, fmt.Errorf("logic: bad echo body: %w", err)
-	}
-	resp := &logicv1.EchoResp{Echo: req.Text}
-	return proto.Marshal(resp)
-}
-
-// probe cmd=3：打印一条日志后把内容推回给玩家（验证 gate->logic 全链路）
-func (h *LogicHandler) probe(ctx context.Context, sess *PlayerSession, body []byte) ([]byte, error) {
-	var req logicv1.ProbeReq
-	if err := proto.Unmarshal(body, &req); err != nil {
-		return nil, fmt.Errorf("logic: bad probe body: %w", err)
-	}
-	log.Printf("[logic] probe from player=%d name=%s body=%q", sess.PlayerID, sess.Name, req.Body)
-	resp := &logicv1.ProbeResp{
-		Code: 0,
-		Msg:  "probe ok",
-		Body: req.Body,
-	}
-	return proto.Marshal(resp)
+// KickPlayer 玩家下线：委托登录编排器（OnSave 落库 -> OnLogout 清理）并移出在线表。
+// 由 gate 断连通知/空闲超时回收等触发。
+func (h *LogicHandler) KickPlayer(ctx context.Context, playerID int64) {
+	h.login.Kick(ctx, playerID)
 }

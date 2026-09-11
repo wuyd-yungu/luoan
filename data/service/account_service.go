@@ -6,9 +6,10 @@ import (
 	"fmt"
 	"time"
 
-	"golang.org/x/crypto/bcrypt"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
+	"golang.org/x/crypto/bcrypt"
 
 	"luoan-data/entity"
 )
@@ -55,6 +56,21 @@ func (s *AccountService) Create(ctx context.Context, account, pwd string, player
 		return fmt.Errorf("insert account %s failed: %w", account, err)
 	}
 	return nil
+}
+
+// MaxPlayerID 当前最大玩家 ID（按 player_id 降序取第一条；无数据返回 0）。
+// 用于初始化自增计数器，避免新注册玩家 ID 与存量冲突。
+func (s *AccountService) MaxPlayerID(ctx context.Context) (int64, error) {
+	var acc entity.Account
+	opt := options.FindOne().SetSort(bson.M{"player_id": -1})
+	err := s.coll.FindOne(ctx, bson.M{}, opt).Decode(&acc)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("find max player id failed: %w", err)
+	}
+	return acc.PlayerID, nil
 }
 
 // VerifyPassword 校验密码是否匹配（bcrypt）

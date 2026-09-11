@@ -27,6 +27,7 @@ type Cmd int32
 const (
 	Cmd_CMD_UNSPECIFIED Cmd = 0
 	Cmd_CMD_LOGIN       Cmd = 1 // 账号密码登录
+	Cmd_CMD_REGISTER    Cmd = 2 // 账号密码注册（注册即登录）
 )
 
 // Enum value maps for Cmd.
@@ -34,10 +35,12 @@ var (
 	Cmd_name = map[int32]string{
 		0: "CMD_UNSPECIFIED",
 		1: "CMD_LOGIN",
+		2: "CMD_REGISTER",
 	}
 	Cmd_value = map[string]int32{
 		"CMD_UNSPECIFIED": 0,
 		"CMD_LOGIN":       1,
+		"CMD_REGISTER":    2,
 	}
 )
 
@@ -121,7 +124,7 @@ func (x *LoginReq) GetPwd() string {
 	return ""
 }
 
-// cmd=1 登录响应（body 内容）
+// cmd=1/2 登录与注册响应（body 内容，注册成功即登录，返回同一结构）
 type LoginResp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Code          int32                  `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`                         // 0 成功；非 0 失败
@@ -202,10 +205,11 @@ const file_api_proto_login_v1_login_proto_rawDesc = "" +
 	"\x04code\x18\x01 \x01(\x05R\x04code\x12\x10\n" +
 	"\x03msg\x18\x02 \x01(\tR\x03msg\x12\x1b\n" +
 	"\tplayer_id\x18\x03 \x01(\x03R\bplayerId\x12\x14\n" +
-	"\x05token\x18\x04 \x01(\tR\x05token*)\n" +
+	"\x05token\x18\x04 \x01(\tR\x05token*;\n" +
 	"\x03Cmd\x12\x13\n" +
 	"\x0fCMD_UNSPECIFIED\x10\x00\x12\r\n" +
-	"\tCMD_LOGIN\x10\x01B\x18Z\x16./api/login/v1;loginv1b\x06proto3"
+	"\tCMD_LOGIN\x10\x01\x12\x10\n" +
+	"\fCMD_REGISTER\x10\x02B\x18Z\x16./api/login/v1;loginv1b\x06proto3"
 
 var (
 	file_api_proto_login_v1_login_proto_rawDescOnce sync.Once

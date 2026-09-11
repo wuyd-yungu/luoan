@@ -6,11 +6,11 @@ battle.v1,msg/BattleEnterReq,battle_id,Req,int64,,战场号：同号玩家在同
 battle.v1,msg/BattleMoveReq,battle_id,Req,int64,,战场号
 battle.v1,msg/BattleMoveReq,x,Req,int32,,目标 x
 battle.v1,msg/BattleMoveReq,y,Req,int32,,目标 y
-battle.v1,msg/BattleEnterResp,code,Resp,int32,,0 成功
+battle.v1,msg/BattleEnterResp,code,Resp,Code,,业务码：0 成功
 battle.v1,msg/BattleEnterResp,msg,Resp,string,,提示信息
 battle.v1,msg/BattleEnterResp,battle_id,Resp,int64,,所在战场
 battle.v1,msg/BattleEnterResp,member_count,Resp,int32,,战场当前人数
-battle.v1,msg/BattleMoveResp,code,Resp,int32,,0 成功
+battle.v1,msg/BattleMoveResp,code,Resp,Code,,业务码：0 成功
 battle.v1,msg/BattleMoveResp,msg,Resp,string,,提示信息
 battle.v1,msg/BattleMoveResp,battle_id,Resp,int64,,所在战场
 battle.v1,msg/BattleMoveResp,x,Resp,int32,,当前位置 x
@@ -25,11 +25,11 @@ chat.v1,cmd/Cmd,CMD_CHAT_JOIN=2,,,,加入房间
 chat.v1,msg/ChatJoinReq,room_id,Req,int64,,房间号
 chat.v1,msg/ChatSendReq,room_id,Req,int64,,房间号
 chat.v1,msg/ChatSendReq,text,Req,string,,消息内容
-chat.v1,msg/ChatJoinResp,code,Resp,int32,,0 成功
+chat.v1,msg/ChatJoinResp,code,Resp,Code,,业务码：0 成功
 chat.v1,msg/ChatJoinResp,msg,Resp,string,,提示信息
 chat.v1,msg/ChatJoinResp,room_id,Resp,int64,,所在房间
 chat.v1,msg/ChatJoinResp,members,Resp,int32,,房间当前人数
-chat.v1,msg/ChatSendResp,code,Resp,int32,,0 成功
+chat.v1,msg/ChatSendResp,code,Resp,Code,,业务码：0 成功
 chat.v1,msg/ChatSendResp,msg,Resp,string,,提示信息
 chat.v1,msg/ChatSendResp,room_id,Resp,int64,,所在房间
 chat.v1,msg/ChatPushMsg,room_id,Notify,int64,,房间号
@@ -42,13 +42,15 @@ common,cmd/ServerType,SERVER_TYPE_CHAT=2,,,,
 common,cmd/ServerType,SERVER_TYPE_BATTLE=3,,,,
 common,cmd/ServerType,SERVER_TYPE_LOGIN=4,,,,
 common,cmd/MsgType,MSG_TYPE_UNKNOWN=0,,,,
-common,cmd/MsgType,MSG_TYPE_TO_SERVICE=1,,,,
-common,cmd/MsgType,MSG_TYPE_TO_CLIENT=2,,,,
-common,cmd/MsgType,MSG_TYPE_PING=3,,,,心跳
-common,cmd/MsgType,MSG_TYPE_PONG=4,,,,心跳回包
+common,cmd/MsgType,MSG_TYPE_REQ=1,,,,请求：客户端 -> 服务端
+common,cmd/MsgType,MSG_TYPE_RESP=2,,,,响应：服务端 -> 客户端，对应某个请求（cmd 与请求一致）
+common,cmd/MsgType,MSG_TYPE_NOTIFY=3,,,,通知：服务端主动 -> 客户端，无对应请求
+common,cmd/MsgType,MSG_TYPE_PING=4,,,,心跳
+common,cmd/MsgType,MSG_TYPE_PONG=5,,,,心跳回包
 common,msg/GatePushReq,player_id,Req,int64,,目标玩家 ID（gate 按会话绑定推送）
 common,msg/GatePushReq,cmd,Req,uint32,,协议号（原样带到客户端帧，客户端据此匹配）
 common,msg/GatePushReq,body,Req,bytes,,业务消息体
+common,msg/GatePushReq,msg_type,Req,MsgType,,RESP（请求响应）/ NOTIFY（主动通知）；gate 原样透传到客户端帧
 common,msg/GatePushResp,error_code,Resp,int32,,0 成功；非 0 失败（如玩家不在线）
 common,msg/GatePushResp,msg,Resp,string,,提示信息
 common,msg/GateClientMsg,version,Frame,uint32,,
@@ -72,27 +74,73 @@ common,msg/BackendToGate,body,Frame,bytes,,业务回包体
 common,msg/BackendToGate,error_code,Frame,int32,,统一错误码，0 表示成功
 common,msg/BackendToGate,cmd,Frame,uint32,,协议号：原样带回，客户端据此匹配响应
 logic.v1,cmd/Cmd,CMD_UNSPECIFIED=0,,,,
-logic.v1,cmd/Cmd,CMD_PLAYER_INFO=1,,,,玩家信息
+logic.v1,cmd/Cmd,CMD_PLAYER_INFO=1,,,,玩家信息（含基础属性与背包）
 logic.v1,cmd/Cmd,CMD_ECHO=2,,,,通用回显（调试）
 logic.v1,cmd/Cmd,CMD_PROBE=3,,,,链路探测：gate->logic 链路验证
 logic.v1,cmd/Cmd,CMD_ENTER_GAME=4,,,,进入游戏：登录后发送，logic 加载玩家数据到内存
+logic.v1,cmd/Cmd,CMD_TASK_LIST=5,,,,任务列表（task 模块注册）
+logic.v1,cmd/Cmd,CMD_RELOAD_CONFIG=6,,,,配置热刷新（GM）：从 luoan-config 库重载指定表
+logic.v1,cmd/Cmd,CMD_BAG_LIST=11,,,,背包列表（bag 模块注册）
+logic.v1,cmd/Cmd,CMD_ITEM_USE=12,,,,道具使用（bag 模块注册）
+logic.v1,cmd/Cmd,CMD_ITEM_DISCARD=13,,,,道具销毁（bag 模块注册）
 logic.v1,msg/EchoReq,text,Req,string,,待回显内容
 logic.v1,msg/ProbeReq,body,Req,string,,探测内容，任意字符串
+logic.v1,msg/ReloadConfigReq,tables,Req,repeated string,,要刷新的表名（item/init_bag/task/level_attr...）
+logic.v1,msg/ItemUseReq,item_id,Req,int64,,道具 ID（item 表）
+logic.v1,msg/ItemUseReq,count,Req,int32,,使用数量（默认 1）
+logic.v1,msg/ItemDiscardReq,item_id,Req,int64,,道具 ID（item 表）
+logic.v1,msg/ItemDiscardReq,count,Req,int32,,销毁数量（默认 1）
+logic.v1,msg/PlayerInfoResp,code,Resp,Code,,业务码：0 成功
 logic.v1,msg/PlayerInfoResp,player_id,Resp,int64,,玩家 ID
 logic.v1,msg/PlayerInfoResp,name,Resp,string,,玩家名（内存数据）
 logic.v1,msg/PlayerInfoResp,level,Resp,int32,,等级（内存数据）
 logic.v1,msg/PlayerInfoResp,info,Resp,string,,玩家信息描述
+logic.v1,msg/PlayerInfoResp,bag,Resp,repeated BagItem,,玩家背包（演示模块化 Service：登录时由 bag 模块 按配置表加载）
+logic.v1,msg/PlayerInfoResp,attack,Resp,int32,,攻击力（attr 模块 按等级属性表计算）
+logic.v1,msg/PlayerInfoResp,defense,Resp,int32,,防御力
+logic.v1,msg/PlayerInfoResp,exp,Resp,int32,,当前经验
+logic.v1,msg/EchoResp,code,Resp,Code,,业务码：0 成功
 logic.v1,msg/EchoResp,echo,Resp,string,,原样回显内容
-logic.v1,msg/ProbeResp,code,Resp,int32,,0 成功
+logic.v1,msg/ProbeResp,code,Resp,Code,,业务码：0 成功
 logic.v1,msg/ProbeResp,msg,Resp,string,,提示信息
 logic.v1,msg/ProbeResp,body,Resp,string,,原样带回探测内容
-logic.v1,msg/EnterGameResp,code,Resp,int32,,0 成功
+logic.v1,msg/EnterGameResp,code,Resp,Code,,业务码：0 成功；非 0 失败
 logic.v1,msg/EnterGameResp,msg,Resp,string,,提示信息
 logic.v1,msg/EnterGameResp,player_id,Resp,int64,,玩家 ID
 logic.v1,msg/EnterGameResp,name,Resp,string,,玩家名
 logic.v1,msg/EnterGameResp,level,Resp,int32,,等级
+logic.v1,msg/PlayerAttrResp,level,Resp,int32,,等级
+logic.v1,msg/PlayerAttrResp,exp,Resp,int32,,当前经验
+logic.v1,msg/PlayerAttrResp,attack,Resp,int32,,攻击力
+logic.v1,msg/PlayerAttrResp,defense,Resp,int32,,防御力
+logic.v1,msg/BagListResp,code,Resp,Code,,业务码：0 成功
+logic.v1,msg/BagListResp,items,Resp,repeated BagItem,,背包物品
+logic.v1,msg/TaskListResp,code,Resp,Code,,业务码：0 成功
+logic.v1,msg/TaskListResp,msg,Resp,string,,提示信息
+logic.v1,msg/TaskListResp,tasks,Resp,repeated TaskInfo,,玩家任务（登录时按 task 表加载）
+logic.v1,msg/ReloadConfigResp,code,Resp,Code,,业务码：0 成功；非 0 失败（如表不存在）
+logic.v1,msg/ReloadConfigResp,msg,Resp,string,,提示信息
+logic.v1,msg/ItemUseResp,code,Resp,Code,,业务码：0 成功；非 0 失败（道具不存在/数量不足）
+logic.v1,msg/ItemUseResp,msg,Resp,string,,提示信息
+logic.v1,msg/ItemUseResp,item_id,Resp,int64,,道具 ID
+logic.v1,msg/ItemUseResp,remain,Resp,int32,,使用后剩余数量（堆叠为空时返回 0）
+logic.v1,msg/ItemDiscardResp,code,Resp,Code,,业务码：0 成功；非 0 失败（道具不存在/数量不足）
+logic.v1,msg/ItemDiscardResp,msg,Resp,string,,提示信息
+logic.v1,msg/ItemDiscardResp,item_id,Resp,int64,,道具 ID
+logic.v1,msg/ItemDiscardResp,remain,Resp,int32,,销毁后剩余数量（堆叠为空时返回 0）
+logic.v1,msg/BagItem,item_id,Frame,int64,,道具 ID
+logic.v1,msg/BagItem,name,Frame,string,,道具名（来自策划配置表）
+logic.v1,msg/BagItem,count,Frame,int32,,数量
+logic.v1,msg/TaskInfo,task_id,Frame,int64,,任务 ID（task 表）
+logic.v1,msg/TaskInfo,name,Frame,string,,任务名（来自配置表）
+logic.v1,msg/TaskInfo,target,Frame,int32,,目标值（来自配置表）
+logic.v1,msg/TaskInfo,progress,Frame,int32,,当前进度
+logic.v1,msg/TaskInfo,state,Frame,int32,,状态：0 未接 1 进行中 2 已完成未领 3 已领奖
+logic.v1,msg/TaskInfo,reward_item_id,Frame,int64,,奖励道具 ID
+logic.v1,msg/TaskInfo,reward_count,Frame,int32,,奖励数量
 login.v1,cmd/Cmd,CMD_UNSPECIFIED=0,,,,
 login.v1,cmd/Cmd,CMD_LOGIN=1,,,,账号密码登录
+login.v1,cmd/Cmd,CMD_REGISTER=2,,,,账号密码注册（注册即登录）
 login.v1,msg/LoginReq,account,Req,string,,账号
 login.v1,msg/LoginReq,pwd,Req,string,,密码
 login.v1,msg/LoginResp,code,Resp,int32,,0 成功；非 0 失败

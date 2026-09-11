@@ -25,28 +25,43 @@ const (
 type Cmd int32
 
 const (
-	Cmd_CMD_UNSPECIFIED Cmd = 0
-	Cmd_CMD_PLAYER_INFO Cmd = 1 // 玩家信息
-	Cmd_CMD_ECHO        Cmd = 2 // 通用回显（调试）
-	Cmd_CMD_PROBE       Cmd = 3 // 链路探测：gate->logic 链路验证
-	Cmd_CMD_ENTER_GAME  Cmd = 4 // 进入游戏：登录后发送，logic 加载玩家数据到内存
+	Cmd_CMD_UNSPECIFIED   Cmd = 0
+	Cmd_CMD_PLAYER_INFO   Cmd = 1  // 玩家信息（含基础属性与背包）
+	Cmd_CMD_ECHO          Cmd = 2  // 通用回显（调试）
+	Cmd_CMD_PROBE         Cmd = 3  // 链路探测：gate->logic 链路验证
+	Cmd_CMD_ENTER_GAME    Cmd = 4  // 进入游戏：登录后发送，logic 加载玩家数据到内存
+	Cmd_CMD_TASK_LIST     Cmd = 5  // 任务列表（task 模块注册）
+	Cmd_CMD_RELOAD_CONFIG Cmd = 6  // 配置热刷新（GM）：从 luoan-config 库重载指定表
+	Cmd_CMD_BAG_LIST      Cmd = 11 // 背包列表（bag 模块注册）
+	Cmd_CMD_ITEM_USE      Cmd = 12 // 道具使用（bag 模块注册）
+	Cmd_CMD_ITEM_DISCARD  Cmd = 13 // 道具销毁（bag 模块注册）
 )
 
 // Enum value maps for Cmd.
 var (
 	Cmd_name = map[int32]string{
-		0: "CMD_UNSPECIFIED",
-		1: "CMD_PLAYER_INFO",
-		2: "CMD_ECHO",
-		3: "CMD_PROBE",
-		4: "CMD_ENTER_GAME",
+		0:  "CMD_UNSPECIFIED",
+		1:  "CMD_PLAYER_INFO",
+		2:  "CMD_ECHO",
+		3:  "CMD_PROBE",
+		4:  "CMD_ENTER_GAME",
+		5:  "CMD_TASK_LIST",
+		6:  "CMD_RELOAD_CONFIG",
+		11: "CMD_BAG_LIST",
+		12: "CMD_ITEM_USE",
+		13: "CMD_ITEM_DISCARD",
 	}
 	Cmd_value = map[string]int32{
-		"CMD_UNSPECIFIED": 0,
-		"CMD_PLAYER_INFO": 1,
-		"CMD_ECHO":        2,
-		"CMD_PROBE":       3,
-		"CMD_ENTER_GAME":  4,
+		"CMD_UNSPECIFIED":   0,
+		"CMD_PLAYER_INFO":   1,
+		"CMD_ECHO":          2,
+		"CMD_PROBE":         3,
+		"CMD_ENTER_GAME":    4,
+		"CMD_TASK_LIST":     5,
+		"CMD_RELOAD_CONFIG": 6,
+		"CMD_BAG_LIST":      11,
+		"CMD_ITEM_USE":      12,
+		"CMD_ITEM_DISCARD":  13,
 	}
 )
 
@@ -75,6 +90,423 @@ func (x Cmd) Number() protoreflect.EnumNumber {
 // Deprecated: Use Cmd.Descriptor instead.
 func (Cmd) EnumDescriptor() ([]byte, []int) {
 	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{0}
+}
+
+type PlayerInfoResp_Code int32
+
+const (
+	PlayerInfoResp_SUCCESS PlayerInfoResp_Code = 0
+)
+
+// Enum value maps for PlayerInfoResp_Code.
+var (
+	PlayerInfoResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+	}
+	PlayerInfoResp_Code_value = map[string]int32{
+		"SUCCESS": 0,
+	}
+)
+
+func (x PlayerInfoResp_Code) Enum() *PlayerInfoResp_Code {
+	p := new(PlayerInfoResp_Code)
+	*p = x
+	return p
+}
+
+func (x PlayerInfoResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (PlayerInfoResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_logic_v1_logic_proto_enumTypes[1].Descriptor()
+}
+
+func (PlayerInfoResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_logic_v1_logic_proto_enumTypes[1]
+}
+
+func (x PlayerInfoResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use PlayerInfoResp_Code.Descriptor instead.
+func (PlayerInfoResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{1, 0}
+}
+
+type EchoResp_Code int32
+
+const (
+	EchoResp_SUCCESS EchoResp_Code = 0
+)
+
+// Enum value maps for EchoResp_Code.
+var (
+	EchoResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+	}
+	EchoResp_Code_value = map[string]int32{
+		"SUCCESS": 0,
+	}
+)
+
+func (x EchoResp_Code) Enum() *EchoResp_Code {
+	p := new(EchoResp_Code)
+	*p = x
+	return p
+}
+
+func (x EchoResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (EchoResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_logic_v1_logic_proto_enumTypes[2].Descriptor()
+}
+
+func (EchoResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_logic_v1_logic_proto_enumTypes[2]
+}
+
+func (x EchoResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use EchoResp_Code.Descriptor instead.
+func (EchoResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{4, 0}
+}
+
+type ProbeResp_Code int32
+
+const (
+	ProbeResp_SUCCESS ProbeResp_Code = 0
+)
+
+// Enum value maps for ProbeResp_Code.
+var (
+	ProbeResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+	}
+	ProbeResp_Code_value = map[string]int32{
+		"SUCCESS": 0,
+	}
+)
+
+func (x ProbeResp_Code) Enum() *ProbeResp_Code {
+	p := new(ProbeResp_Code)
+	*p = x
+	return p
+}
+
+func (x ProbeResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ProbeResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_logic_v1_logic_proto_enumTypes[3].Descriptor()
+}
+
+func (ProbeResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_logic_v1_logic_proto_enumTypes[3]
+}
+
+func (x ProbeResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ProbeResp_Code.Descriptor instead.
+func (ProbeResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{6, 0}
+}
+
+type EnterGameResp_Code int32
+
+const (
+	EnterGameResp_SUCCESS      EnterGameResp_Code = 0
+	EnterGameResp_LOGIN_FAILED EnterGameResp_Code = 1 // 登录流水线失败
+)
+
+// Enum value maps for EnterGameResp_Code.
+var (
+	EnterGameResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+		1: "LOGIN_FAILED",
+	}
+	EnterGameResp_Code_value = map[string]int32{
+		"SUCCESS":      0,
+		"LOGIN_FAILED": 1,
+	}
+)
+
+func (x EnterGameResp_Code) Enum() *EnterGameResp_Code {
+	p := new(EnterGameResp_Code)
+	*p = x
+	return p
+}
+
+func (x EnterGameResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (EnterGameResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_logic_v1_logic_proto_enumTypes[4].Descriptor()
+}
+
+func (EnterGameResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_logic_v1_logic_proto_enumTypes[4]
+}
+
+func (x EnterGameResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use EnterGameResp_Code.Descriptor instead.
+func (EnterGameResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{8, 0}
+}
+
+type BagListResp_Code int32
+
+const (
+	BagListResp_SUCCESS          BagListResp_Code = 0
+	BagListResp_MODULE_NOT_READY BagListResp_Code = 1 // bag 模块未就绪
+)
+
+// Enum value maps for BagListResp_Code.
+var (
+	BagListResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+		1: "MODULE_NOT_READY",
+	}
+	BagListResp_Code_value = map[string]int32{
+		"SUCCESS":          0,
+		"MODULE_NOT_READY": 1,
+	}
+)
+
+func (x BagListResp_Code) Enum() *BagListResp_Code {
+	p := new(BagListResp_Code)
+	*p = x
+	return p
+}
+
+func (x BagListResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (BagListResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_logic_v1_logic_proto_enumTypes[5].Descriptor()
+}
+
+func (BagListResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_logic_v1_logic_proto_enumTypes[5]
+}
+
+func (x BagListResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use BagListResp_Code.Descriptor instead.
+func (BagListResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{11, 0}
+}
+
+type TaskListResp_Code int32
+
+const (
+	TaskListResp_SUCCESS          TaskListResp_Code = 0
+	TaskListResp_MODULE_NOT_READY TaskListResp_Code = 1 // task 模块未就绪
+)
+
+// Enum value maps for TaskListResp_Code.
+var (
+	TaskListResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+		1: "MODULE_NOT_READY",
+	}
+	TaskListResp_Code_value = map[string]int32{
+		"SUCCESS":          0,
+		"MODULE_NOT_READY": 1,
+	}
+)
+
+func (x TaskListResp_Code) Enum() *TaskListResp_Code {
+	p := new(TaskListResp_Code)
+	*p = x
+	return p
+}
+
+func (x TaskListResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TaskListResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_logic_v1_logic_proto_enumTypes[6].Descriptor()
+}
+
+func (TaskListResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_logic_v1_logic_proto_enumTypes[6]
+}
+
+func (x TaskListResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TaskListResp_Code.Descriptor instead.
+func (TaskListResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{13, 0}
+}
+
+type ReloadConfigResp_Code int32
+
+const (
+	ReloadConfigResp_SUCCESS       ReloadConfigResp_Code = 0
+	ReloadConfigResp_RELOAD_FAILED ReloadConfigResp_Code = 1 // 刷新失败（表不存在/加载错误）
+)
+
+// Enum value maps for ReloadConfigResp_Code.
+var (
+	ReloadConfigResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+		1: "RELOAD_FAILED",
+	}
+	ReloadConfigResp_Code_value = map[string]int32{
+		"SUCCESS":       0,
+		"RELOAD_FAILED": 1,
+	}
+)
+
+func (x ReloadConfigResp_Code) Enum() *ReloadConfigResp_Code {
+	p := new(ReloadConfigResp_Code)
+	*p = x
+	return p
+}
+
+func (x ReloadConfigResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ReloadConfigResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_logic_v1_logic_proto_enumTypes[7].Descriptor()
+}
+
+func (ReloadConfigResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_logic_v1_logic_proto_enumTypes[7]
+}
+
+func (x ReloadConfigResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ReloadConfigResp_Code.Descriptor instead.
+func (ReloadConfigResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{16, 0}
+}
+
+type ItemUseResp_Code int32
+
+const (
+	ItemUseResp_SUCCESS          ItemUseResp_Code = 0
+	ItemUseResp_ITEM_NOT_FOUND   ItemUseResp_Code = 1 // 道具不存在
+	ItemUseResp_NOT_ENOUGH       ItemUseResp_Code = 2 // 数量不足
+	ItemUseResp_MODULE_NOT_READY ItemUseResp_Code = 3 // bag 模块未就绪
+)
+
+// Enum value maps for ItemUseResp_Code.
+var (
+	ItemUseResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+		1: "ITEM_NOT_FOUND",
+		2: "NOT_ENOUGH",
+		3: "MODULE_NOT_READY",
+	}
+	ItemUseResp_Code_value = map[string]int32{
+		"SUCCESS":          0,
+		"ITEM_NOT_FOUND":   1,
+		"NOT_ENOUGH":       2,
+		"MODULE_NOT_READY": 3,
+	}
+)
+
+func (x ItemUseResp_Code) Enum() *ItemUseResp_Code {
+	p := new(ItemUseResp_Code)
+	*p = x
+	return p
+}
+
+func (x ItemUseResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ItemUseResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_logic_v1_logic_proto_enumTypes[8].Descriptor()
+}
+
+func (ItemUseResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_logic_v1_logic_proto_enumTypes[8]
+}
+
+func (x ItemUseResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ItemUseResp_Code.Descriptor instead.
+func (ItemUseResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{18, 0}
+}
+
+type ItemDiscardResp_Code int32
+
+const (
+	ItemDiscardResp_SUCCESS          ItemDiscardResp_Code = 0
+	ItemDiscardResp_ITEM_NOT_FOUND   ItemDiscardResp_Code = 1 // 道具不存在
+	ItemDiscardResp_NOT_ENOUGH       ItemDiscardResp_Code = 2 // 数量不足
+	ItemDiscardResp_MODULE_NOT_READY ItemDiscardResp_Code = 3 // bag 模块未就绪
+)
+
+// Enum value maps for ItemDiscardResp_Code.
+var (
+	ItemDiscardResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+		1: "ITEM_NOT_FOUND",
+		2: "NOT_ENOUGH",
+		3: "MODULE_NOT_READY",
+	}
+	ItemDiscardResp_Code_value = map[string]int32{
+		"SUCCESS":          0,
+		"ITEM_NOT_FOUND":   1,
+		"NOT_ENOUGH":       2,
+		"MODULE_NOT_READY": 3,
+	}
+)
+
+func (x ItemDiscardResp_Code) Enum() *ItemDiscardResp_Code {
+	p := new(ItemDiscardResp_Code)
+	*p = x
+	return p
+}
+
+func (x ItemDiscardResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ItemDiscardResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_logic_v1_logic_proto_enumTypes[9].Descriptor()
+}
+
+func (ItemDiscardResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_logic_v1_logic_proto_enumTypes[9]
+}
+
+func (x ItemDiscardResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ItemDiscardResp_Code.Descriptor instead.
+func (ItemDiscardResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{20, 0}
 }
 
 // cmd=1 玩家信息请求（无参数）
@@ -114,13 +546,18 @@ func (*PlayerInfoReq) Descriptor() ([]byte, []int) {
 	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{0}
 }
 
-// cmd=1 玩家信息响应（数据来自 logic 内存中的玩家会话）
+// cmd=1 响应（msg_type=RESP，数据来自 logic 内存中的玩家会话）
 type PlayerInfoResp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	PlayerId      int64                  `protobuf:"varint,1,opt,name=player_id,json=playerId,proto3" json:"player_id,omitempty"` // 玩家 ID
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`                          // 玩家名（内存数据）
-	Level         int32                  `protobuf:"varint,3,opt,name=level,proto3" json:"level,omitempty"`                       // 等级（内存数据）
-	Info          string                 `protobuf:"bytes,4,opt,name=info,proto3" json:"info,omitempty"`                          // 玩家信息描述
+	Code          PlayerInfoResp_Code    `protobuf:"varint,1,opt,name=code,proto3,enum=logic.v1.PlayerInfoResp_Code" json:"code,omitempty"` // 业务码：0 成功
+	PlayerId      int64                  `protobuf:"varint,2,opt,name=player_id,json=playerId,proto3" json:"player_id,omitempty"`           // 玩家 ID
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`                                    // 玩家名（内存数据）
+	Level         int32                  `protobuf:"varint,4,opt,name=level,proto3" json:"level,omitempty"`                                 // 等级（内存数据）
+	Info          string                 `protobuf:"bytes,5,opt,name=info,proto3" json:"info,omitempty"`                                    // 玩家信息描述
+	Bag           []*BagItem             `protobuf:"bytes,6,rep,name=bag,proto3" json:"bag,omitempty"`                                      // 玩家背包（演示模块化 Service：登录时由 bag 模块 按配置表加载）
+	Attack        int32                  `protobuf:"varint,7,opt,name=attack,proto3" json:"attack,omitempty"`                               // 攻击力（attr 模块 按等级属性表计算）
+	Defense       int32                  `protobuf:"varint,8,opt,name=defense,proto3" json:"defense,omitempty"`                             // 防御力
+	Exp           int32                  `protobuf:"varint,9,opt,name=exp,proto3" json:"exp,omitempty"`                                     // 当前经验
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -155,6 +592,13 @@ func (*PlayerInfoResp) Descriptor() ([]byte, []int) {
 	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{1}
 }
 
+func (x *PlayerInfoResp) GetCode() PlayerInfoResp_Code {
+	if x != nil {
+		return x.Code
+	}
+	return PlayerInfoResp_SUCCESS
+}
+
 func (x *PlayerInfoResp) GetPlayerId() int64 {
 	if x != nil {
 		return x.PlayerId
@@ -183,6 +627,95 @@ func (x *PlayerInfoResp) GetInfo() string {
 	return ""
 }
 
+func (x *PlayerInfoResp) GetBag() []*BagItem {
+	if x != nil {
+		return x.Bag
+	}
+	return nil
+}
+
+func (x *PlayerInfoResp) GetAttack() int32 {
+	if x != nil {
+		return x.Attack
+	}
+	return 0
+}
+
+func (x *PlayerInfoResp) GetDefense() int32 {
+	if x != nil {
+		return x.Defense
+	}
+	return 0
+}
+
+func (x *PlayerInfoResp) GetExp() int32 {
+	if x != nil {
+		return x.Exp
+	}
+	return 0
+}
+
+// 背包物品（演示模块化登录加载结果）
+type BagItem struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ItemId        int64                  `protobuf:"varint,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"` // 道具 ID
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`                    // 道具名（来自策划配置表）
+	Count         int32                  `protobuf:"varint,3,opt,name=count,proto3" json:"count,omitempty"`                 // 数量
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BagItem) Reset() {
+	*x = BagItem{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BagItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BagItem) ProtoMessage() {}
+
+func (x *BagItem) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BagItem.ProtoReflect.Descriptor instead.
+func (*BagItem) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *BagItem) GetItemId() int64 {
+	if x != nil {
+		return x.ItemId
+	}
+	return 0
+}
+
+func (x *BagItem) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *BagItem) GetCount() int32 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
 // cmd=2 通用回显请求
 type EchoReq struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -193,7 +726,7 @@ type EchoReq struct {
 
 func (x *EchoReq) Reset() {
 	*x = EchoReq{}
-	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[2]
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -205,7 +738,7 @@ func (x *EchoReq) String() string {
 func (*EchoReq) ProtoMessage() {}
 
 func (x *EchoReq) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[2]
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -218,7 +751,7 @@ func (x *EchoReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EchoReq.ProtoReflect.Descriptor instead.
 func (*EchoReq) Descriptor() ([]byte, []int) {
-	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{2}
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *EchoReq) GetText() string {
@@ -228,17 +761,18 @@ func (x *EchoReq) GetText() string {
 	return ""
 }
 
-// cmd=2 通用回显响应
+// cmd=2 响应（msg_type=RESP）
 type EchoResp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Echo          string                 `protobuf:"bytes,1,opt,name=echo,proto3" json:"echo,omitempty"` // 原样回显内容
+	Code          EchoResp_Code          `protobuf:"varint,1,opt,name=code,proto3,enum=logic.v1.EchoResp_Code" json:"code,omitempty"` // 业务码：0 成功
+	Echo          string                 `protobuf:"bytes,2,opt,name=echo,proto3" json:"echo,omitempty"`                              // 原样回显内容
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *EchoResp) Reset() {
 	*x = EchoResp{}
-	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[3]
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -250,7 +784,7 @@ func (x *EchoResp) String() string {
 func (*EchoResp) ProtoMessage() {}
 
 func (x *EchoResp) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[3]
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -263,7 +797,14 @@ func (x *EchoResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EchoResp.ProtoReflect.Descriptor instead.
 func (*EchoResp) Descriptor() ([]byte, []int) {
-	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{3}
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *EchoResp) GetCode() EchoResp_Code {
+	if x != nil {
+		return x.Code
+	}
+	return EchoResp_SUCCESS
 }
 
 func (x *EchoResp) GetEcho() string {
@@ -283,7 +824,7 @@ type ProbeReq struct {
 
 func (x *ProbeReq) Reset() {
 	*x = ProbeReq{}
-	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[4]
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -295,7 +836,7 @@ func (x *ProbeReq) String() string {
 func (*ProbeReq) ProtoMessage() {}
 
 func (x *ProbeReq) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[4]
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -308,7 +849,7 @@ func (x *ProbeReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProbeReq.ProtoReflect.Descriptor instead.
 func (*ProbeReq) Descriptor() ([]byte, []int) {
-	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{4}
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ProbeReq) GetBody() string {
@@ -318,19 +859,19 @@ func (x *ProbeReq) GetBody() string {
 	return ""
 }
 
-// cmd=3 链路探测响应
+// cmd=3 响应（msg_type=RESP）
 type ProbeResp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Code          int32                  `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"` // 0 成功
-	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`    // 提示信息
-	Body          string                 `protobuf:"bytes,3,opt,name=body,proto3" json:"body,omitempty"`  // 原样带回探测内容
+	Code          ProbeResp_Code         `protobuf:"varint,1,opt,name=code,proto3,enum=logic.v1.ProbeResp_Code" json:"code,omitempty"` // 业务码：0 成功
+	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`                                 // 提示信息
+	Body          string                 `protobuf:"bytes,3,opt,name=body,proto3" json:"body,omitempty"`                               // 原样带回探测内容
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ProbeResp) Reset() {
 	*x = ProbeResp{}
-	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[5]
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -342,7 +883,7 @@ func (x *ProbeResp) String() string {
 func (*ProbeResp) ProtoMessage() {}
 
 func (x *ProbeResp) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[5]
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -355,14 +896,14 @@ func (x *ProbeResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProbeResp.ProtoReflect.Descriptor instead.
 func (*ProbeResp) Descriptor() ([]byte, []int) {
-	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{5}
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{6}
 }
 
-func (x *ProbeResp) GetCode() int32 {
+func (x *ProbeResp) GetCode() ProbeResp_Code {
 	if x != nil {
 		return x.Code
 	}
-	return 0
+	return ProbeResp_SUCCESS
 }
 
 func (x *ProbeResp) GetMsg() string {
@@ -388,7 +929,7 @@ type EnterGameReq struct {
 
 func (x *EnterGameReq) Reset() {
 	*x = EnterGameReq{}
-	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[6]
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -400,7 +941,7 @@ func (x *EnterGameReq) String() string {
 func (*EnterGameReq) ProtoMessage() {}
 
 func (x *EnterGameReq) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[6]
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -413,24 +954,27 @@ func (x *EnterGameReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnterGameReq.ProtoReflect.Descriptor instead.
 func (*EnterGameReq) Descriptor() ([]byte, []int) {
-	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{6}
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{7}
 }
 
-// cmd=4 进入游戏响应：code=0 表示玩家数据已加载进内存
+// cmd=4 响应（msg_type=RESP）：code=SUCCESS 表示登录成功。
+// modules 为统一登录返回：各模块登录时把自己需要返回的数据（proto 序列化）按模块名放入，
+// 客户端按模块名解析（如 "player"->PlayerAttrResp、"bag"->BagListResp、"task"->TaskListResp）。
 type EnterGameResp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Code          int32                  `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`                         // 0 成功
-	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`                            // 提示信息
-	PlayerId      int64                  `protobuf:"varint,3,opt,name=player_id,json=playerId,proto3" json:"player_id,omitempty"` // 玩家 ID
-	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`                          // 玩家名
-	Level         int32                  `protobuf:"varint,5,opt,name=level,proto3" json:"level,omitempty"`                       // 等级
+	Code          EnterGameResp_Code     `protobuf:"varint,1,opt,name=code,proto3,enum=logic.v1.EnterGameResp_Code" json:"code,omitempty"`                                               // 业务码：0 成功；非 0 失败
+	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`                                                                                   // 提示信息
+	PlayerId      int64                  `protobuf:"varint,3,opt,name=player_id,json=playerId,proto3" json:"player_id,omitempty"`                                                        // 玩家 ID
+	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`                                                                                 // 玩家名
+	Level         int32                  `protobuf:"varint,5,opt,name=level,proto3" json:"level,omitempty"`                                                                              // 等级
+	Modules       map[string][]byte      `protobuf:"bytes,6,rep,name=modules,proto3" json:"modules,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"` // 模块名 -> 该模块登录数据
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *EnterGameResp) Reset() {
 	*x = EnterGameResp{}
-	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[7]
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -442,7 +986,7 @@ func (x *EnterGameResp) String() string {
 func (*EnterGameResp) ProtoMessage() {}
 
 func (x *EnterGameResp) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[7]
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -455,14 +999,14 @@ func (x *EnterGameResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnterGameResp.ProtoReflect.Descriptor instead.
 func (*EnterGameResp) Descriptor() ([]byte, []int) {
-	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{7}
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{8}
 }
 
-func (x *EnterGameResp) GetCode() int32 {
+func (x *EnterGameResp) GetCode() EnterGameResp_Code {
 	if x != nil {
 		return x.Code
 	}
-	return 0
+	return EnterGameResp_SUCCESS
 }
 
 func (x *EnterGameResp) GetMsg() string {
@@ -493,40 +1037,833 @@ func (x *EnterGameResp) GetLevel() int32 {
 	return 0
 }
 
+func (x *EnterGameResp) GetModules() map[string][]byte {
+	if x != nil {
+		return x.Modules
+	}
+	return nil
+}
+
+// 玩家基础属性（attr 模块 模块数据：登录返回 modules["player"]）
+type PlayerAttrResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Level         int32                  `protobuf:"varint,1,opt,name=level,proto3" json:"level,omitempty"`     // 等级
+	Exp           int32                  `protobuf:"varint,2,opt,name=exp,proto3" json:"exp,omitempty"`         // 当前经验
+	Attack        int32                  `protobuf:"varint,3,opt,name=attack,proto3" json:"attack,omitempty"`   // 攻击力
+	Defense       int32                  `protobuf:"varint,4,opt,name=defense,proto3" json:"defense,omitempty"` // 防御力
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlayerAttrResp) Reset() {
+	*x = PlayerAttrResp{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlayerAttrResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlayerAttrResp) ProtoMessage() {}
+
+func (x *PlayerAttrResp) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlayerAttrResp.ProtoReflect.Descriptor instead.
+func (*PlayerAttrResp) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *PlayerAttrResp) GetLevel() int32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
+func (x *PlayerAttrResp) GetExp() int32 {
+	if x != nil {
+		return x.Exp
+	}
+	return 0
+}
+
+func (x *PlayerAttrResp) GetAttack() int32 {
+	if x != nil {
+		return x.Attack
+	}
+	return 0
+}
+
+func (x *PlayerAttrResp) GetDefense() int32 {
+	if x != nil {
+		return x.Defense
+	}
+	return 0
+}
+
+// 背包列表（bag 模块 模块数据：登录返回 modules["bag"]；cmd=11 响应）
+type BagListReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BagListReq) Reset() {
+	*x = BagListReq{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BagListReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BagListReq) ProtoMessage() {}
+
+func (x *BagListReq) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BagListReq.ProtoReflect.Descriptor instead.
+func (*BagListReq) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{10}
+}
+
+// cmd=11 响应（msg_type=RESP）
+type BagListResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          BagListResp_Code       `protobuf:"varint,1,opt,name=code,proto3,enum=logic.v1.BagListResp_Code" json:"code,omitempty"` // 业务码：0 成功
+	Items         []*BagItem             `protobuf:"bytes,2,rep,name=items,proto3" json:"items,omitempty"`                               // 背包物品
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BagListResp) Reset() {
+	*x = BagListResp{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BagListResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BagListResp) ProtoMessage() {}
+
+func (x *BagListResp) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BagListResp.ProtoReflect.Descriptor instead.
+func (*BagListResp) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *BagListResp) GetCode() BagListResp_Code {
+	if x != nil {
+		return x.Code
+	}
+	return BagListResp_SUCCESS
+}
+
+func (x *BagListResp) GetItems() []*BagItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+// cmd=5 任务列表请求（无参数；演示 task 模块 模块）
+type TaskListReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TaskListReq) Reset() {
+	*x = TaskListReq{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskListReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskListReq) ProtoMessage() {}
+
+func (x *TaskListReq) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskListReq.ProtoReflect.Descriptor instead.
+func (*TaskListReq) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{12}
+}
+
+// cmd=5 响应（msg_type=RESP）
+type TaskListResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          TaskListResp_Code      `protobuf:"varint,1,opt,name=code,proto3,enum=logic.v1.TaskListResp_Code" json:"code,omitempty"` // 业务码：0 成功
+	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`                                    // 提示信息
+	Tasks         []*TaskInfo            `protobuf:"bytes,3,rep,name=tasks,proto3" json:"tasks,omitempty"`                                // 玩家任务（登录时按 task 表加载）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TaskListResp) Reset() {
+	*x = TaskListResp{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskListResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskListResp) ProtoMessage() {}
+
+func (x *TaskListResp) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskListResp.ProtoReflect.Descriptor instead.
+func (*TaskListResp) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *TaskListResp) GetCode() TaskListResp_Code {
+	if x != nil {
+		return x.Code
+	}
+	return TaskListResp_SUCCESS
+}
+
+func (x *TaskListResp) GetMsg() string {
+	if x != nil {
+		return x.Msg
+	}
+	return ""
+}
+
+func (x *TaskListResp) GetTasks() []*TaskInfo {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
+// 任务信息
+type TaskInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TaskId        int64                  `protobuf:"varint,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`                     // 任务 ID（task 表）
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`                                        // 任务名（来自配置表）
+	Target        int32                  `protobuf:"varint,3,opt,name=target,proto3" json:"target,omitempty"`                                   // 目标值（来自配置表）
+	Progress      int32                  `protobuf:"varint,4,opt,name=progress,proto3" json:"progress,omitempty"`                               // 当前进度
+	State         int32                  `protobuf:"varint,5,opt,name=state,proto3" json:"state,omitempty"`                                     // 状态：0 未接 1 进行中 2 已完成未领 3 已领奖
+	RewardItemId  int64                  `protobuf:"varint,6,opt,name=reward_item_id,json=rewardItemId,proto3" json:"reward_item_id,omitempty"` // 奖励道具 ID
+	RewardCount   int32                  `protobuf:"varint,7,opt,name=reward_count,json=rewardCount,proto3" json:"reward_count,omitempty"`      // 奖励数量
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TaskInfo) Reset() {
+	*x = TaskInfo{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskInfo) ProtoMessage() {}
+
+func (x *TaskInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskInfo.ProtoReflect.Descriptor instead.
+func (*TaskInfo) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *TaskInfo) GetTaskId() int64 {
+	if x != nil {
+		return x.TaskId
+	}
+	return 0
+}
+
+func (x *TaskInfo) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *TaskInfo) GetTarget() int32 {
+	if x != nil {
+		return x.Target
+	}
+	return 0
+}
+
+func (x *TaskInfo) GetProgress() int32 {
+	if x != nil {
+		return x.Progress
+	}
+	return 0
+}
+
+func (x *TaskInfo) GetState() int32 {
+	if x != nil {
+		return x.State
+	}
+	return 0
+}
+
+func (x *TaskInfo) GetRewardItemId() int64 {
+	if x != nil {
+		return x.RewardItemId
+	}
+	return 0
+}
+
+func (x *TaskInfo) GetRewardCount() int32 {
+	if x != nil {
+		return x.RewardCount
+	}
+	return 0
+}
+
+// cmd=6 配置热刷新请求（GM 工具发送；tables 为空表示全量刷新）
+type ReloadConfigReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tables        []string               `protobuf:"bytes,1,rep,name=tables,proto3" json:"tables,omitempty"` // 要刷新的表名（item/init_bag/task/level_attr...）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReloadConfigReq) Reset() {
+	*x = ReloadConfigReq{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReloadConfigReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReloadConfigReq) ProtoMessage() {}
+
+func (x *ReloadConfigReq) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReloadConfigReq.ProtoReflect.Descriptor instead.
+func (*ReloadConfigReq) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ReloadConfigReq) GetTables() []string {
+	if x != nil {
+		return x.Tables
+	}
+	return nil
+}
+
+// cmd=6 响应（msg_type=RESP）
+type ReloadConfigResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          ReloadConfigResp_Code  `protobuf:"varint,1,opt,name=code,proto3,enum=logic.v1.ReloadConfigResp_Code" json:"code,omitempty"` // 业务码：0 成功；非 0 失败（如表不存在）
+	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`                                        // 提示信息
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReloadConfigResp) Reset() {
+	*x = ReloadConfigResp{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReloadConfigResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReloadConfigResp) ProtoMessage() {}
+
+func (x *ReloadConfigResp) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReloadConfigResp.ProtoReflect.Descriptor instead.
+func (*ReloadConfigResp) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ReloadConfigResp) GetCode() ReloadConfigResp_Code {
+	if x != nil {
+		return x.Code
+	}
+	return ReloadConfigResp_SUCCESS
+}
+
+func (x *ReloadConfigResp) GetMsg() string {
+	if x != nil {
+		return x.Msg
+	}
+	return ""
+}
+
+// cmd=12 道具使用请求（bag 模块）
+type ItemUseReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ItemId        int64                  `protobuf:"varint,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"` // 道具 ID（item 表）
+	Count         int32                  `protobuf:"varint,2,opt,name=count,proto3" json:"count,omitempty"`                 // 使用数量（默认 1）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ItemUseReq) Reset() {
+	*x = ItemUseReq{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ItemUseReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ItemUseReq) ProtoMessage() {}
+
+func (x *ItemUseReq) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ItemUseReq.ProtoReflect.Descriptor instead.
+func (*ItemUseReq) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ItemUseReq) GetItemId() int64 {
+	if x != nil {
+		return x.ItemId
+	}
+	return 0
+}
+
+func (x *ItemUseReq) GetCount() int32 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+// cmd=12 响应（msg_type=RESP）
+type ItemUseResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          ItemUseResp_Code       `protobuf:"varint,1,opt,name=code,proto3,enum=logic.v1.ItemUseResp_Code" json:"code,omitempty"` // 业务码：0 成功；非 0 失败（道具不存在/数量不足）
+	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`                                   // 提示信息
+	ItemId        int64                  `protobuf:"varint,3,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`              // 道具 ID
+	Remain        int32                  `protobuf:"varint,4,opt,name=remain,proto3" json:"remain,omitempty"`                            // 使用后剩余数量（堆叠为空时返回 0）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ItemUseResp) Reset() {
+	*x = ItemUseResp{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ItemUseResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ItemUseResp) ProtoMessage() {}
+
+func (x *ItemUseResp) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ItemUseResp.ProtoReflect.Descriptor instead.
+func (*ItemUseResp) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ItemUseResp) GetCode() ItemUseResp_Code {
+	if x != nil {
+		return x.Code
+	}
+	return ItemUseResp_SUCCESS
+}
+
+func (x *ItemUseResp) GetMsg() string {
+	if x != nil {
+		return x.Msg
+	}
+	return ""
+}
+
+func (x *ItemUseResp) GetItemId() int64 {
+	if x != nil {
+		return x.ItemId
+	}
+	return 0
+}
+
+func (x *ItemUseResp) GetRemain() int32 {
+	if x != nil {
+		return x.Remain
+	}
+	return 0
+}
+
+// cmd=13 道具销毁请求（bag 模块）
+type ItemDiscardReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ItemId        int64                  `protobuf:"varint,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"` // 道具 ID（item 表）
+	Count         int32                  `protobuf:"varint,2,opt,name=count,proto3" json:"count,omitempty"`                 // 销毁数量（默认 1）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ItemDiscardReq) Reset() {
+	*x = ItemDiscardReq{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ItemDiscardReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ItemDiscardReq) ProtoMessage() {}
+
+func (x *ItemDiscardReq) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ItemDiscardReq.ProtoReflect.Descriptor instead.
+func (*ItemDiscardReq) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *ItemDiscardReq) GetItemId() int64 {
+	if x != nil {
+		return x.ItemId
+	}
+	return 0
+}
+
+func (x *ItemDiscardReq) GetCount() int32 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+// cmd=13 响应（msg_type=RESP）
+type ItemDiscardResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          ItemDiscardResp_Code   `protobuf:"varint,1,opt,name=code,proto3,enum=logic.v1.ItemDiscardResp_Code" json:"code,omitempty"` // 业务码：0 成功；非 0 失败（道具不存在/数量不足）
+	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`                                       // 提示信息
+	ItemId        int64                  `protobuf:"varint,3,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`                  // 道具 ID
+	Remain        int32                  `protobuf:"varint,4,opt,name=remain,proto3" json:"remain,omitempty"`                                // 销毁后剩余数量（堆叠为空时返回 0）
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ItemDiscardResp) Reset() {
+	*x = ItemDiscardResp{}
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ItemDiscardResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ItemDiscardResp) ProtoMessage() {}
+
+func (x *ItemDiscardResp) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_logic_v1_logic_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ItemDiscardResp.ProtoReflect.Descriptor instead.
+func (*ItemDiscardResp) Descriptor() ([]byte, []int) {
+	return file_api_proto_logic_v1_logic_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ItemDiscardResp) GetCode() ItemDiscardResp_Code {
+	if x != nil {
+		return x.Code
+	}
+	return ItemDiscardResp_SUCCESS
+}
+
+func (x *ItemDiscardResp) GetMsg() string {
+	if x != nil {
+		return x.Msg
+	}
+	return ""
+}
+
+func (x *ItemDiscardResp) GetItemId() int64 {
+	if x != nil {
+		return x.ItemId
+	}
+	return 0
+}
+
+func (x *ItemDiscardResp) GetRemain() int32 {
+	if x != nil {
+		return x.Remain
+	}
+	return 0
+}
+
 var File_api_proto_logic_v1_logic_proto protoreflect.FileDescriptor
 
 const file_api_proto_logic_v1_logic_proto_rawDesc = "" +
 	"\n" +
 	"\x1eapi/proto/logic/v1/logic.proto\x12\blogic.v1\"\x0f\n" +
-	"\rPlayerInfoReq\"k\n" +
-	"\x0ePlayerInfoResp\x12\x1b\n" +
-	"\tplayer_id\x18\x01 \x01(\x03R\bplayerId\x12\x12\n" +
+	"\rPlayerInfoReq\"\x9c\x02\n" +
+	"\x0ePlayerInfoResp\x121\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x1d.logic.v1.PlayerInfoResp.CodeR\x04code\x12\x1b\n" +
+	"\tplayer_id\x18\x02 \x01(\x03R\bplayerId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x14\n" +
+	"\x05level\x18\x04 \x01(\x05R\x05level\x12\x12\n" +
+	"\x04info\x18\x05 \x01(\tR\x04info\x12#\n" +
+	"\x03bag\x18\x06 \x03(\v2\x11.logic.v1.BagItemR\x03bag\x12\x16\n" +
+	"\x06attack\x18\a \x01(\x05R\x06attack\x12\x18\n" +
+	"\adefense\x18\b \x01(\x05R\adefense\x12\x10\n" +
+	"\x03exp\x18\t \x01(\x05R\x03exp\"\x13\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\"L\n" +
+	"\aBagItem\x12\x17\n" +
+	"\aitem_id\x18\x01 \x01(\x03R\x06itemId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
-	"\x05level\x18\x03 \x01(\x05R\x05level\x12\x12\n" +
-	"\x04info\x18\x04 \x01(\tR\x04info\"\x1d\n" +
+	"\x05count\x18\x03 \x01(\x05R\x05count\"\x1d\n" +
 	"\aEchoReq\x12\x12\n" +
-	"\x04text\x18\x01 \x01(\tR\x04text\"\x1e\n" +
-	"\bEchoResp\x12\x12\n" +
-	"\x04echo\x18\x01 \x01(\tR\x04echo\"\x1e\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\"`\n" +
+	"\bEchoResp\x12+\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x17.logic.v1.EchoResp.CodeR\x04code\x12\x12\n" +
+	"\x04echo\x18\x02 \x01(\tR\x04echo\"\x13\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\"\x1e\n" +
 	"\bProbeReq\x12\x12\n" +
-	"\x04body\x18\x01 \x01(\tR\x04body\"E\n" +
-	"\tProbeResp\x12\x12\n" +
-	"\x04code\x18\x01 \x01(\x05R\x04code\x12\x10\n" +
+	"\x04body\x18\x01 \x01(\tR\x04body\"t\n" +
+	"\tProbeResp\x12,\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x18.logic.v1.ProbeResp.CodeR\x04code\x12\x10\n" +
 	"\x03msg\x18\x02 \x01(\tR\x03msg\x12\x12\n" +
-	"\x04body\x18\x03 \x01(\tR\x04body\"\x0e\n" +
-	"\fEnterGameReq\"|\n" +
-	"\rEnterGameResp\x12\x12\n" +
-	"\x04code\x18\x01 \x01(\x05R\x04code\x12\x10\n" +
+	"\x04body\x18\x03 \x01(\tR\x04body\"\x13\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\"\x0e\n" +
+	"\fEnterGameReq\"\xbd\x02\n" +
+	"\rEnterGameResp\x120\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x1c.logic.v1.EnterGameResp.CodeR\x04code\x12\x10\n" +
 	"\x03msg\x18\x02 \x01(\tR\x03msg\x12\x1b\n" +
 	"\tplayer_id\x18\x03 \x01(\x03R\bplayerId\x12\x12\n" +
 	"\x04name\x18\x04 \x01(\tR\x04name\x12\x14\n" +
-	"\x05level\x18\x05 \x01(\x05R\x05level*`\n" +
+	"\x05level\x18\x05 \x01(\x05R\x05level\x12>\n" +
+	"\amodules\x18\x06 \x03(\v2$.logic.v1.EnterGameResp.ModulesEntryR\amodules\x1a:\n" +
+	"\fModulesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\fR\x05value:\x028\x01\"%\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\x12\x10\n" +
+	"\fLOGIN_FAILED\x10\x01\"j\n" +
+	"\x0ePlayerAttrResp\x12\x14\n" +
+	"\x05level\x18\x01 \x01(\x05R\x05level\x12\x10\n" +
+	"\x03exp\x18\x02 \x01(\x05R\x03exp\x12\x16\n" +
+	"\x06attack\x18\x03 \x01(\x05R\x06attack\x12\x18\n" +
+	"\adefense\x18\x04 \x01(\x05R\adefense\"\f\n" +
+	"\n" +
+	"BagListReq\"\x91\x01\n" +
+	"\vBagListResp\x12.\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x1a.logic.v1.BagListResp.CodeR\x04code\x12'\n" +
+	"\x05items\x18\x02 \x03(\v2\x11.logic.v1.BagItemR\x05items\")\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\x12\x14\n" +
+	"\x10MODULE_NOT_READY\x10\x01\"\r\n" +
+	"\vTaskListReq\"\xa6\x01\n" +
+	"\fTaskListResp\x12/\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x1b.logic.v1.TaskListResp.CodeR\x04code\x12\x10\n" +
+	"\x03msg\x18\x02 \x01(\tR\x03msg\x12(\n" +
+	"\x05tasks\x18\x03 \x03(\v2\x12.logic.v1.TaskInfoR\x05tasks\")\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\x12\x14\n" +
+	"\x10MODULE_NOT_READY\x10\x01\"\xca\x01\n" +
+	"\bTaskInfo\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\x03R\x06taskId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
+	"\x06target\x18\x03 \x01(\x05R\x06target\x12\x1a\n" +
+	"\bprogress\x18\x04 \x01(\x05R\bprogress\x12\x14\n" +
+	"\x05state\x18\x05 \x01(\x05R\x05state\x12$\n" +
+	"\x0ereward_item_id\x18\x06 \x01(\x03R\frewardItemId\x12!\n" +
+	"\freward_count\x18\a \x01(\x05R\vrewardCount\")\n" +
+	"\x0fReloadConfigReq\x12\x16\n" +
+	"\x06tables\x18\x01 \x03(\tR\x06tables\"\x81\x01\n" +
+	"\x10ReloadConfigResp\x123\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x1f.logic.v1.ReloadConfigResp.CodeR\x04code\x12\x10\n" +
+	"\x03msg\x18\x02 \x01(\tR\x03msg\"&\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\x12\x11\n" +
+	"\rRELOAD_FAILED\x10\x01\";\n" +
+	"\n" +
+	"ItemUseReq\x12\x17\n" +
+	"\aitem_id\x18\x01 \x01(\x03R\x06itemId\x12\x14\n" +
+	"\x05count\x18\x02 \x01(\x05R\x05count\"\xcf\x01\n" +
+	"\vItemUseResp\x12.\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x1a.logic.v1.ItemUseResp.CodeR\x04code\x12\x10\n" +
+	"\x03msg\x18\x02 \x01(\tR\x03msg\x12\x17\n" +
+	"\aitem_id\x18\x03 \x01(\x03R\x06itemId\x12\x16\n" +
+	"\x06remain\x18\x04 \x01(\x05R\x06remain\"M\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\x12\x12\n" +
+	"\x0eITEM_NOT_FOUND\x10\x01\x12\x0e\n" +
+	"\n" +
+	"NOT_ENOUGH\x10\x02\x12\x14\n" +
+	"\x10MODULE_NOT_READY\x10\x03\"?\n" +
+	"\x0eItemDiscardReq\x12\x17\n" +
+	"\aitem_id\x18\x01 \x01(\x03R\x06itemId\x12\x14\n" +
+	"\x05count\x18\x02 \x01(\x05R\x05count\"\xd7\x01\n" +
+	"\x0fItemDiscardResp\x122\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x1e.logic.v1.ItemDiscardResp.CodeR\x04code\x12\x10\n" +
+	"\x03msg\x18\x02 \x01(\tR\x03msg\x12\x17\n" +
+	"\aitem_id\x18\x03 \x01(\x03R\x06itemId\x12\x16\n" +
+	"\x06remain\x18\x04 \x01(\x05R\x06remain\"M\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\x12\x12\n" +
+	"\x0eITEM_NOT_FOUND\x10\x01\x12\x0e\n" +
+	"\n" +
+	"NOT_ENOUGH\x10\x02\x12\x14\n" +
+	"\x10MODULE_NOT_READY\x10\x03*\xc4\x01\n" +
 	"\x03Cmd\x12\x13\n" +
 	"\x0fCMD_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fCMD_PLAYER_INFO\x10\x01\x12\f\n" +
 	"\bCMD_ECHO\x10\x02\x12\r\n" +
 	"\tCMD_PROBE\x10\x03\x12\x12\n" +
-	"\x0eCMD_ENTER_GAME\x10\x04B\x18Z\x16./api/logic/v1;logicv1b\x06proto3"
+	"\x0eCMD_ENTER_GAME\x10\x04\x12\x11\n" +
+	"\rCMD_TASK_LIST\x10\x05\x12\x15\n" +
+	"\x11CMD_RELOAD_CONFIG\x10\x06\x12\x10\n" +
+	"\fCMD_BAG_LIST\x10\v\x12\x10\n" +
+	"\fCMD_ITEM_USE\x10\f\x12\x14\n" +
+	"\x10CMD_ITEM_DISCARD\x10\rB\x18Z\x16./api/logic/v1;logicv1b\x06proto3"
 
 var (
 	file_api_proto_logic_v1_logic_proto_rawDescOnce sync.Once
@@ -540,25 +1877,61 @@ func file_api_proto_logic_v1_logic_proto_rawDescGZIP() []byte {
 	return file_api_proto_logic_v1_logic_proto_rawDescData
 }
 
-var file_api_proto_logic_v1_logic_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_api_proto_logic_v1_logic_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_api_proto_logic_v1_logic_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
+var file_api_proto_logic_v1_logic_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_api_proto_logic_v1_logic_proto_goTypes = []any{
-	(Cmd)(0),               // 0: logic.v1.Cmd
-	(*PlayerInfoReq)(nil),  // 1: logic.v1.PlayerInfoReq
-	(*PlayerInfoResp)(nil), // 2: logic.v1.PlayerInfoResp
-	(*EchoReq)(nil),        // 3: logic.v1.EchoReq
-	(*EchoResp)(nil),       // 4: logic.v1.EchoResp
-	(*ProbeReq)(nil),       // 5: logic.v1.ProbeReq
-	(*ProbeResp)(nil),      // 6: logic.v1.ProbeResp
-	(*EnterGameReq)(nil),   // 7: logic.v1.EnterGameReq
-	(*EnterGameResp)(nil),  // 8: logic.v1.EnterGameResp
+	(Cmd)(0),                   // 0: logic.v1.Cmd
+	(PlayerInfoResp_Code)(0),   // 1: logic.v1.PlayerInfoResp.Code
+	(EchoResp_Code)(0),         // 2: logic.v1.EchoResp.Code
+	(ProbeResp_Code)(0),        // 3: logic.v1.ProbeResp.Code
+	(EnterGameResp_Code)(0),    // 4: logic.v1.EnterGameResp.Code
+	(BagListResp_Code)(0),      // 5: logic.v1.BagListResp.Code
+	(TaskListResp_Code)(0),     // 6: logic.v1.TaskListResp.Code
+	(ReloadConfigResp_Code)(0), // 7: logic.v1.ReloadConfigResp.Code
+	(ItemUseResp_Code)(0),      // 8: logic.v1.ItemUseResp.Code
+	(ItemDiscardResp_Code)(0),  // 9: logic.v1.ItemDiscardResp.Code
+	(*PlayerInfoReq)(nil),      // 10: logic.v1.PlayerInfoReq
+	(*PlayerInfoResp)(nil),     // 11: logic.v1.PlayerInfoResp
+	(*BagItem)(nil),            // 12: logic.v1.BagItem
+	(*EchoReq)(nil),            // 13: logic.v1.EchoReq
+	(*EchoResp)(nil),           // 14: logic.v1.EchoResp
+	(*ProbeReq)(nil),           // 15: logic.v1.ProbeReq
+	(*ProbeResp)(nil),          // 16: logic.v1.ProbeResp
+	(*EnterGameReq)(nil),       // 17: logic.v1.EnterGameReq
+	(*EnterGameResp)(nil),      // 18: logic.v1.EnterGameResp
+	(*PlayerAttrResp)(nil),     // 19: logic.v1.PlayerAttrResp
+	(*BagListReq)(nil),         // 20: logic.v1.BagListReq
+	(*BagListResp)(nil),        // 21: logic.v1.BagListResp
+	(*TaskListReq)(nil),        // 22: logic.v1.TaskListReq
+	(*TaskListResp)(nil),       // 23: logic.v1.TaskListResp
+	(*TaskInfo)(nil),           // 24: logic.v1.TaskInfo
+	(*ReloadConfigReq)(nil),    // 25: logic.v1.ReloadConfigReq
+	(*ReloadConfigResp)(nil),   // 26: logic.v1.ReloadConfigResp
+	(*ItemUseReq)(nil),         // 27: logic.v1.ItemUseReq
+	(*ItemUseResp)(nil),        // 28: logic.v1.ItemUseResp
+	(*ItemDiscardReq)(nil),     // 29: logic.v1.ItemDiscardReq
+	(*ItemDiscardResp)(nil),    // 30: logic.v1.ItemDiscardResp
+	nil,                        // 31: logic.v1.EnterGameResp.ModulesEntry
 }
 var file_api_proto_logic_v1_logic_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	1,  // 0: logic.v1.PlayerInfoResp.code:type_name -> logic.v1.PlayerInfoResp.Code
+	12, // 1: logic.v1.PlayerInfoResp.bag:type_name -> logic.v1.BagItem
+	2,  // 2: logic.v1.EchoResp.code:type_name -> logic.v1.EchoResp.Code
+	3,  // 3: logic.v1.ProbeResp.code:type_name -> logic.v1.ProbeResp.Code
+	4,  // 4: logic.v1.EnterGameResp.code:type_name -> logic.v1.EnterGameResp.Code
+	31, // 5: logic.v1.EnterGameResp.modules:type_name -> logic.v1.EnterGameResp.ModulesEntry
+	5,  // 6: logic.v1.BagListResp.code:type_name -> logic.v1.BagListResp.Code
+	12, // 7: logic.v1.BagListResp.items:type_name -> logic.v1.BagItem
+	6,  // 8: logic.v1.TaskListResp.code:type_name -> logic.v1.TaskListResp.Code
+	24, // 9: logic.v1.TaskListResp.tasks:type_name -> logic.v1.TaskInfo
+	7,  // 10: logic.v1.ReloadConfigResp.code:type_name -> logic.v1.ReloadConfigResp.Code
+	8,  // 11: logic.v1.ItemUseResp.code:type_name -> logic.v1.ItemUseResp.Code
+	9,  // 12: logic.v1.ItemDiscardResp.code:type_name -> logic.v1.ItemDiscardResp.Code
+	13, // [13:13] is the sub-list for method output_type
+	13, // [13:13] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_api_proto_logic_v1_logic_proto_init() }
@@ -571,8 +1944,8 @@ func file_api_proto_logic_v1_logic_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_proto_logic_v1_logic_proto_rawDesc), len(file_api_proto_logic_v1_logic_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   8,
+			NumEnums:      10,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	battlev1 "luoan/api/battle/v1"
+	pb "luoan/api/gate/v1"
 	"luoan/internal/backend"
 
 	"github.com/spf13/viper"
@@ -64,7 +65,7 @@ func (h *BattleHandler) Register(cmd uint32, fn HandlerFunc) {
 func (h *BattleHandler) ServiceName() string { return "battle" }
 
 // Configure 战斗服务暂无持久化需求（示例阶段）
-func (h *BattleHandler) Configure(v *viper.Viper) {}
+func (h *BattleHandler) Configure(v *viper.Viper) error { return nil }
 
 // SetupPusher 框架注入推送器（实现 backend.PushAware）
 func (h *BattleHandler) SetupPusher(p *backend.Pusher) {
@@ -131,7 +132,7 @@ func (h *BattleHandler) enter(ctx context.Context, playerID int64, body []byte) 
 	}
 	h.joinBattle(playerID, req.BattleId)
 	resp := &battlev1.BattleEnterResp{
-		Code:        0,
+		Code:        battlev1.BattleEnterResp_SUCCESS,
 		Msg:         "enter battle ok",
 		BattleId:    req.BattleId,
 		MemberCount: int32(len(h.battleMembers(req.BattleId))),
@@ -169,7 +170,7 @@ func (h *BattleHandler) move(ctx context.Context, playerID int64, body []byte) (
 			continue
 		}
 		ctx2, cancel := backend.PushCtx()
-		if err := h.pusher.Push(ctx2, pid, CmdBattleMove, pushBody); err != nil {
+		if err := h.pusher.Push(ctx2, pid, uint32(pb.MsgType_MSG_TYPE_NOTIFY), CmdBattleMove, pushBody); err != nil {
 			log.Printf("[battle] push move to %d failed: %v", pid, err)
 		} else {
 			others++
@@ -179,7 +180,7 @@ func (h *BattleHandler) move(ctx context.Context, playerID int64, body []byte) (
 	log.Printf("[battle] player=%d move (%d,%d) in battle=%d broadcast to %d others", playerID, req.X, req.Y, battleID, others)
 
 	resp := &battlev1.BattleMoveResp{
-		Code:     0,
+		Code:     battlev1.BattleMoveResp_SUCCESS,
 		Msg:      "move ok",
 		BattleId: battleID,
 		X:        req.X,

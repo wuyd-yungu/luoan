@@ -33,7 +33,7 @@
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| code | `int32` | 0 成功 |
+| code | `Code` | 业务码：0 成功 |
 | msg | `string` | 提示信息 |
 | battle_id | `int64` | 所在战场 |
 | member_count | `int32` | 战场当前人数 |
@@ -42,7 +42,7 @@
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| code | `int32` | 0 成功 |
+| code | `Code` | 业务码：0 成功 |
 | msg | `string` | 提示信息 |
 | battle_id | `int64` | 所在战场 |
 | x | `int32` | 当前位置 x |
@@ -86,7 +86,7 @@
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| code | `int32` | 0 成功 |
+| code | `Code` | 业务码：0 成功 |
 | msg | `string` | 提示信息 |
 | room_id | `int64` | 所在房间 |
 | members | `int32` | 房间当前人数 |
@@ -95,7 +95,7 @@
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| code | `int32` | 0 成功 |
+| code | `Code` | 业务码：0 成功 |
 | msg | `string` | 提示信息 |
 | room_id | `int64` | 所在房间 |
 
@@ -125,10 +125,11 @@
 | MsgType | 值 | 说明 |
 | --- | --- | --- |
 | MSG_TYPE_UNKNOWN | 0 |  |
-| MSG_TYPE_TO_SERVICE | 1 |  |
-| MSG_TYPE_TO_CLIENT | 2 |  |
-| MSG_TYPE_PING | 3 | 心跳 |
-| MSG_TYPE_PONG | 4 | 心跳回包 |
+| MSG_TYPE_REQ | 1 | 请求：客户端 -> 服务端 |
+| MSG_TYPE_RESP | 2 | 响应：服务端 -> 客户端，对应某个请求（cmd 与请求一致） |
+| MSG_TYPE_NOTIFY | 3 | 通知：服务端主动 -> 客户端，无对应请求 |
+| MSG_TYPE_PING | 4 | 心跳 |
+| MSG_TYPE_PONG | 5 | 心跳回包 |
 
 ### 消息结构（body 内容）
 
@@ -139,6 +140,7 @@
 | player_id | `int64` | 目标玩家 ID（gate 按会话绑定推送） |
 | cmd | `uint32` | 协议号（原样带到客户端帧，客户端据此匹配） |
 | body | `bytes` | 业务消息体 |
+| msg_type | `MsgType` | RESP（请求响应）/ NOTIFY（主动通知）；gate 原样透传到客户端帧 |
 
 **GatePushResp**（Resp）
 
@@ -189,10 +191,15 @@
 | Cmd | 值 | 说明 |
 | --- | --- | --- |
 | CMD_UNSPECIFIED | 0 |  |
-| CMD_PLAYER_INFO | 1 | 玩家信息 |
+| CMD_PLAYER_INFO | 1 | 玩家信息（含基础属性与背包） |
 | CMD_ECHO | 2 | 通用回显（调试） |
 | CMD_PROBE | 3 | 链路探测：gate->logic 链路验证 |
 | CMD_ENTER_GAME | 4 | 进入游戏：登录后发送，logic 加载玩家数据到内存 |
+| CMD_TASK_LIST | 5 | 任务列表（task 模块注册） |
+| CMD_RELOAD_CONFIG | 6 | 配置热刷新（GM）：从 luoan-config 库重载指定表 |
+| CMD_BAG_LIST | 11 | 背包列表（bag 模块注册） |
+| CMD_ITEM_USE | 12 | 道具使用（bag 模块注册） |
+| CMD_ITEM_DISCARD | 13 | 道具销毁（bag 模块注册） |
 
 ### 消息结构（body 内容）
 
@@ -216,26 +223,60 @@
 
 （无字段）
 
+**BagListReq**（Req）
+
+（无字段）
+
+**TaskListReq**（Req）
+
+（无字段）
+
+**ReloadConfigReq**（Req）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| tables | `repeated string` | 要刷新的表名（item/init_bag/task/level_attr...） |
+
+**ItemUseReq**（Req）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| item_id | `int64` | 道具 ID（item 表） |
+| count | `int32` | 使用数量（默认 1） |
+
+**ItemDiscardReq**（Req）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| item_id | `int64` | 道具 ID（item 表） |
+| count | `int32` | 销毁数量（默认 1） |
+
 **PlayerInfoResp**（Resp）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
+| code | `Code` | 业务码：0 成功 |
 | player_id | `int64` | 玩家 ID |
 | name | `string` | 玩家名（内存数据） |
 | level | `int32` | 等级（内存数据） |
 | info | `string` | 玩家信息描述 |
+| bag | `repeated BagItem` | 玩家背包（演示模块化 Service：登录时由 bag 模块 按配置表加载） |
+| attack | `int32` | 攻击力（attr 模块 按等级属性表计算） |
+| defense | `int32` | 防御力 |
+| exp | `int32` | 当前经验 |
 
 **EchoResp**（Resp）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
+| code | `Code` | 业务码：0 成功 |
 | echo | `string` | 原样回显内容 |
 
 **ProbeResp**（Resp）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| code | `int32` | 0 成功 |
+| code | `Code` | 业务码：0 成功 |
 | msg | `string` | 提示信息 |
 | body | `string` | 原样带回探测内容 |
 
@@ -243,11 +284,80 @@
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| code | `int32` | 0 成功 |
+| code | `Code` | 业务码：0 成功；非 0 失败 |
 | msg | `string` | 提示信息 |
 | player_id | `int64` | 玩家 ID |
 | name | `string` | 玩家名 |
 | level | `int32` | 等级 |
+
+**PlayerAttrResp**（Resp）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| level | `int32` | 等级 |
+| exp | `int32` | 当前经验 |
+| attack | `int32` | 攻击力 |
+| defense | `int32` | 防御力 |
+
+**BagListResp**（Resp）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| code | `Code` | 业务码：0 成功 |
+| items | `repeated BagItem` | 背包物品 |
+
+**TaskListResp**（Resp）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| code | `Code` | 业务码：0 成功 |
+| msg | `string` | 提示信息 |
+| tasks | `repeated TaskInfo` | 玩家任务（登录时按 task 表加载） |
+
+**ReloadConfigResp**（Resp）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| code | `Code` | 业务码：0 成功；非 0 失败（如表不存在） |
+| msg | `string` | 提示信息 |
+
+**ItemUseResp**（Resp）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| code | `Code` | 业务码：0 成功；非 0 失败（道具不存在/数量不足） |
+| msg | `string` | 提示信息 |
+| item_id | `int64` | 道具 ID |
+| remain | `int32` | 使用后剩余数量（堆叠为空时返回 0） |
+
+**ItemDiscardResp**（Resp）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| code | `Code` | 业务码：0 成功；非 0 失败（道具不存在/数量不足） |
+| msg | `string` | 提示信息 |
+| item_id | `int64` | 道具 ID |
+| remain | `int32` | 销毁后剩余数量（堆叠为空时返回 0） |
+
+**BagItem**（Frame）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| item_id | `int64` | 道具 ID |
+| name | `string` | 道具名（来自策划配置表） |
+| count | `int32` | 数量 |
+
+**TaskInfo**（Frame）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| task_id | `int64` | 任务 ID（task 表） |
+| name | `string` | 任务名（来自配置表） |
+| target | `int32` | 目标值（来自配置表） |
+| progress | `int32` | 当前进度 |
+| state | `int32` | 状态：0 未接 1 进行中 2 已完成未领 3 已领奖 |
+| reward_item_id | `int64` | 奖励道具 ID |
+| reward_count | `int32` | 奖励数量 |
 
 ## login.v1（api/proto/login/v1/login.proto）
 
@@ -257,6 +367,7 @@
 | --- | --- | --- |
 | CMD_UNSPECIFIED | 0 |  |
 | CMD_LOGIN | 1 | 账号密码登录 |
+| CMD_REGISTER | 2 | 账号密码注册（注册即登录） |
 
 ### 消息结构（body 内容）
 

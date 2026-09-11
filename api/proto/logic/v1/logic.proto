@@ -3,30 +3,53 @@ package logic.v1;
 option go_package = "./api/logic/v1;logicv1";
 
 // ============ logic 服务协议 ============
-// 协议号表（帧头 cmd 字段取值）：
-//   CMD_PLAYER_INFO = 1  玩家信息（从内存玩家数据读取）
-//   CMD_ECHO        = 2  通用回显（调试）
-//   CMD_PROBE       = 3  链路探测（打印日志后原样回推）
-//   CMD_ENTER_GAME  = 4  进入游戏：登录换 JWT 后发送，logic 将玩家数据加载进内存
+// 协议号与消息类型（帧头 cmd + msg_type）：
+//   cmd 只标识"业务"：请求与响应对同一业务共用同一个 cmd（如 CMD_ITEM_USE=12
+//   既是请求也是响应号），方向与语义由帧头 msg_type 区分：
+//     MSG_TYPE_REQ    客户端 -> 服务端：请求（携带 cmd + 请求体）
+//     MSG_TYPE_RESP   服务端 -> 客户端：请求的响应（携带同一 cmd + 响应体）
+//     MSG_TYPE_NOTIFY 服务端主动 -> 客户端：通知（无对应请求，cmd 由服务自定独立号）
+//   客户端无需猜"响应号"，同一 cmd 收发配对，按 msg_type 判断是回包还是通知。
 
 // logic 服务协议号
 enum Cmd {
   CMD_UNSPECIFIED = 0;
-  CMD_PLAYER_INFO = 1; // 玩家信息
-  CMD_ECHO = 2;        // 通用回显（调试）
-  CMD_PROBE = 3;       // 链路探测：gate->logic 链路验证
-  CMD_ENTER_GAME = 4;  // 进入游戏：登录后发送，logic 加载玩家数据到内存
+  CMD_PLAYER_INFO = 1;  // 玩家信息（含基础属性与背包）
+  CMD_ECHO = 2;         // 通用回显（调试）
+  CMD_PROBE = 3;        // 链路探测：gate->logic 链路验证
+  CMD_ENTER_GAME = 4;   // 进入游戏：登录后发送，logic 加载玩家数据到内存
+  CMD_TASK_LIST = 5;    // 任务列表（task 模块注册）
+  CMD_RELOAD_CONFIG = 6; // 配置热刷新（GM）：从 luoan-config 库重载指定表
+  CMD_BAG_LIST = 11;    // 背包列表（bag 模块注册）
+  CMD_ITEM_USE = 12;    // 道具使用（bag 模块注册）
+  CMD_ITEM_DISCARD = 13; // 道具销毁（bag 模块注册）
 }
 
 // cmd=1 玩家信息请求（无参数）
 message PlayerInfoReq {}
 
-// cmd=1 玩家信息响应（数据来自 logic 内存中的玩家会话）
+// cmd=1 响应（msg_type=RESP，数据来自 logic 内存中的玩家会话）
 message PlayerInfoResp {
-  int64 player_id = 1; // 玩家 ID
-  string name = 2;     // 玩家名（内存数据）
-  int32 level = 3;     // 等级（内存数据）
-  string info = 4;     // 玩家信息描述
+  Code code = 1;        // 业务码：0 成功
+  int64 player_id = 2;  // 玩家 ID
+  string name = 3;      // 玩家名（内存数据）
+  int32 level = 4;      // 等级（内存数据）
+  string info = 5;      // 玩家信息描述
+  repeated BagItem bag = 6; // 玩家背包（演示模块化 Service：登录时由 bag 模块 按配置表加载）
+  int32 attack = 7;     // 攻击力（attr 模块 按等级属性表计算）
+  int32 defense = 8;    // 防御力
+  int32 exp = 9;        // 当前经验
+
+  enum Code {
+    SUCCESS = 0;
+  }
+}
+
+// 背包物品（演示模块化登录加载结果）
+message BagItem {
+  int64 item_id = 1; // 道具 ID
+  string name = 2;   // 道具名（来自策划配置表）
+  int32 count = 3;   // 数量
 }
 
 // cmd=2 通用回显请求
@@ -34,9 +57,14 @@ message EchoReq {
   string text = 1; // 待回显内容
 }
 
-// cmd=2 通用回显响应
+// cmd=2 响应（msg_type=RESP）
 message EchoResp {
-  string echo = 1; // 原样回显内容
+  Code code = 1;   // 业务码：0 成功
+  string echo = 2; // 原样回显内容
+
+  enum Code {
+    SUCCESS = 0;
+  }
 }
 
 // cmd=3 链路探测请求
@@ -44,21 +72,139 @@ message ProbeReq {
   string body = 1; // 探测内容，任意字符串
 }
 
-// cmd=3 链路探测响应
+// cmd=3 响应（msg_type=RESP）
 message ProbeResp {
-  int32 code = 1;  // 0 成功
-  string msg = 2;  // 提示信息
+  Code code = 1;  // 业务码：0 成功
+  string msg = 2; // 提示信息
   string body = 3; // 原样带回探测内容
+
+  enum Code {
+    SUCCESS = 0;
+  }
 }
 
 // cmd=4 进入游戏请求（无参数；登录换 JWT 后发送）
 message EnterGameReq {}
 
-// cmd=4 进入游戏响应：code=0 表示玩家数据已加载进内存
+// cmd=4 响应（msg_type=RESP）：code=SUCCESS 表示登录成功。
+// modules 为统一登录返回：各模块登录时把自己需要返回的数据（proto 序列化）按模块名放入，
+// 客户端按模块名解析（如 "player"->PlayerAttrResp、"bag"->BagListResp、"task"->TaskListResp）。
 message EnterGameResp {
-  int32 code = 1;      // 0 成功
-  string msg = 2;      // 提示信息
-  int64 player_id = 3; // 玩家 ID
-  string name = 4;     // 玩家名
-  int32 level = 5;     // 等级
+  Code code = 1;        // 业务码：0 成功；非 0 失败
+  string msg = 2;       // 提示信息
+  int64 player_id = 3;  // 玩家 ID
+  string name = 4;      // 玩家名
+  int32 level = 5;      // 等级
+  map<string, bytes> modules = 6; // 模块名 -> 该模块登录数据
+
+  enum Code {
+    SUCCESS = 0;
+    LOGIN_FAILED = 1; // 登录流水线失败
+  }
+}
+
+// 玩家基础属性（attr 模块 模块数据：登录返回 modules["player"]）
+message PlayerAttrResp {
+  int32 level = 1;   // 等级
+  int32 exp = 2;     // 当前经验
+  int32 attack = 3;  // 攻击力
+  int32 defense = 4; // 防御力
+}
+
+// 背包列表（bag 模块 模块数据：登录返回 modules["bag"]；cmd=11 响应）
+message BagListReq {}
+
+// cmd=11 响应（msg_type=RESP）
+message BagListResp {
+  Code code = 1;              // 业务码：0 成功
+  repeated BagItem items = 2; // 背包物品
+
+  enum Code {
+    SUCCESS = 0;
+    MODULE_NOT_READY = 1; // bag 模块未就绪
+  }
+}
+
+// cmd=5 任务列表请求（无参数；演示 task 模块 模块）
+message TaskListReq {}
+
+// cmd=5 响应（msg_type=RESP）
+message TaskListResp {
+  Code code = 1;   // 业务码：0 成功
+  string msg = 2;  // 提示信息
+  repeated TaskInfo tasks = 3; // 玩家任务（登录时按 task 表加载）
+
+  enum Code {
+    SUCCESS = 0;
+    MODULE_NOT_READY = 1; // task 模块未就绪
+  }
+}
+
+// 任务信息
+message TaskInfo {
+  int64 task_id = 1;       // 任务 ID（task 表）
+  string name = 2;         // 任务名（来自配置表）
+  int32 target = 3;        // 目标值（来自配置表）
+  int32 progress = 4;      // 当前进度
+  int32 state = 5;         // 状态：0 未接 1 进行中 2 已完成未领 3 已领奖
+  int64 reward_item_id = 6; // 奖励道具 ID
+  int32 reward_count = 7;  // 奖励数量
+}
+
+// cmd=6 配置热刷新请求（GM 工具发送；tables 为空表示全量刷新）
+message ReloadConfigReq {
+  repeated string tables = 1; // 要刷新的表名（item/init_bag/task/level_attr...）
+}
+
+// cmd=6 响应（msg_type=RESP）
+message ReloadConfigResp {
+  Code code = 1; // 业务码：0 成功；非 0 失败（如表不存在）
+  string msg = 2; // 提示信息
+
+  enum Code {
+    SUCCESS = 0;
+    RELOAD_FAILED = 1; // 刷新失败（表不存在/加载错误）
+  }
+}
+
+// cmd=12 道具使用请求（bag 模块）
+message ItemUseReq {
+  int64 item_id = 1; // 道具 ID（item 表）
+  int32 count = 2;   // 使用数量（默认 1）
+}
+
+// cmd=12 响应（msg_type=RESP）
+message ItemUseResp {
+  Code code = 1;        // 业务码：0 成功；非 0 失败（道具不存在/数量不足）
+  string msg = 2;       // 提示信息
+  int64 item_id = 3;    // 道具 ID
+  int32 remain = 4;     // 使用后剩余数量（堆叠为空时返回 0）
+
+  enum Code {
+    SUCCESS = 0;
+    ITEM_NOT_FOUND = 1;    // 道具不存在
+    NOT_ENOUGH = 2;        // 数量不足
+    MODULE_NOT_READY = 3;  // bag 模块未就绪
+  }
+}
+
+// cmd=13 道具销毁请求（bag 模块）
+message ItemDiscardReq {
+  int64 item_id = 1; // 道具 ID（item 表）
+  int32 count = 2;   // 销毁数量（默认 1）
+}
+
+// cmd=13 响应（msg_type=RESP）
+message ItemDiscardResp {
+  Code code = 1;        // 业务码：0 成功；非 0 失败（道具不存在/数量不足）
+  string msg = 2;       // 提示信息
+  int64 item_id = 3;    // 道具 ID
+  int32 remain = 4;     // 销毁后剩余数量（堆叠为空时返回 0）
+
+  enum Code {
+    SUCCESS = 0;
+    ITEM_NOT_FOUND = 1;    // 道具不存在
+    NOT_ENOUGH = 2;        // 数量不足
+    MODULE_NOT_READY = 3;  // bag 模块未就绪
+  }
 }

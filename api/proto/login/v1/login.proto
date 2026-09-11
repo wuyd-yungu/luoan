@@ -4,12 +4,14 @@ option go_package = "./api/login/v1;loginv1";
 
 // ============ login 服务协议 ============
 // 协议号表（帧头 cmd 字段取值）：
-//   CMD_LOGIN = 1  账号密码登录
+//   CMD_LOGIN    = 1  账号密码登录
+//   CMD_REGISTER = 2  账号密码注册（注册成功即登录，同样返回 JWT）
 
 // login 服务协议号
 enum Cmd {
   CMD_UNSPECIFIED = 0;
-  CMD_LOGIN = 1; // 账号密码登录
+  CMD_LOGIN = 1;    // 账号密码登录
+  CMD_REGISTER = 2; // 账号密码注册（注册即登录）
 }
 
 // cmd=1 登录请求（body 内容）
@@ -18,7 +20,7 @@ message LoginReq {
   string pwd = 2;     // 密码
 }
 
-// cmd=1 登录响应（body 内容）
+// cmd=1/2 登录与注册响应（body 内容，注册成功即登录，返回同一结构）
 message LoginResp {
   int32 code = 1;      // 0 成功；非 0 失败
   string msg = 2;      // 提示信息

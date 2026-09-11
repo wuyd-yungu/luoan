@@ -30,8 +30,9 @@ func NewPusher(disc *discovery.EtcdDiscovery) *Pusher {
 	}
 }
 
-// Push 推送一条业务消息给指定玩家（cmd 为协议号，body 为业务消息体）
-func (p *Pusher) Push(ctx context.Context, playerID int64, cmd uint32, body []byte) error {
+// Push 推送一条业务消息给指定玩家。
+// msgType：帧头消息类型（RESP 请求响应 / NOTIFY 主动通知），cmd 为协议号，body 为业务消息体。
+func (p *Pusher) Push(ctx context.Context, playerID int64, msgType uint32, cmd uint32, body []byte) error {
 	inst, err := p.disc.SelectOne("gate")
 	if err != nil {
 		return err
@@ -44,12 +45,13 @@ func (p *Pusher) Push(ctx context.Context, playerID int64, cmd uint32, body []by
 		PlayerId: playerID,
 		Cmd:      cmd,
 		Body:     body,
+		MsgType:  pb.MsgType(msgType),
 	})
 	if err != nil {
 		return err
 	}
 	if resp.ErrorCode != 0 {
-		log.Printf("[pusher] push player=%d cmd=%d failed: %s", playerID, cmd, resp.Msg)
+		log.Printf("[pusher] push player=%d type=%d cmd=%d failed: %s", playerID, msgType, cmd, resp.Msg)
 		return nil // 目标不在线等属业务可接受情况，不视为错误
 	}
 	return nil

@@ -71,6 +71,92 @@ func (Cmd) EnumDescriptor() ([]byte, []int) {
 	return file_api_proto_battle_v1_battle_proto_rawDescGZIP(), []int{0}
 }
 
+type BattleEnterResp_Code int32
+
+const (
+	BattleEnterResp_SUCCESS BattleEnterResp_Code = 0
+)
+
+// Enum value maps for BattleEnterResp_Code.
+var (
+	BattleEnterResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+	}
+	BattleEnterResp_Code_value = map[string]int32{
+		"SUCCESS": 0,
+	}
+)
+
+func (x BattleEnterResp_Code) Enum() *BattleEnterResp_Code {
+	p := new(BattleEnterResp_Code)
+	*p = x
+	return p
+}
+
+func (x BattleEnterResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (BattleEnterResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_battle_v1_battle_proto_enumTypes[1].Descriptor()
+}
+
+func (BattleEnterResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_battle_v1_battle_proto_enumTypes[1]
+}
+
+func (x BattleEnterResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use BattleEnterResp_Code.Descriptor instead.
+func (BattleEnterResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_battle_v1_battle_proto_rawDescGZIP(), []int{1, 0}
+}
+
+type BattleMoveResp_Code int32
+
+const (
+	BattleMoveResp_SUCCESS BattleMoveResp_Code = 0
+)
+
+// Enum value maps for BattleMoveResp_Code.
+var (
+	BattleMoveResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+	}
+	BattleMoveResp_Code_value = map[string]int32{
+		"SUCCESS": 0,
+	}
+)
+
+func (x BattleMoveResp_Code) Enum() *BattleMoveResp_Code {
+	p := new(BattleMoveResp_Code)
+	*p = x
+	return p
+}
+
+func (x BattleMoveResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (BattleMoveResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_battle_v1_battle_proto_enumTypes[2].Descriptor()
+}
+
+func (BattleMoveResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_battle_v1_battle_proto_enumTypes[2]
+}
+
+func (x BattleMoveResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use BattleMoveResp_Code.Descriptor instead.
+func (BattleMoveResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_battle_v1_battle_proto_rawDescGZIP(), []int{3, 0}
+}
+
 // cmd=1 进入战斗请求
 type BattleEnterReq struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -119,10 +205,10 @@ func (x *BattleEnterReq) GetBattleId() int64 {
 // cmd=1 进入战斗响应
 type BattleEnterResp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Code          int32                  `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`                                  // 0 成功
-	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`                                     // 提示信息
-	BattleId      int64                  `protobuf:"varint,3,opt,name=battle_id,json=battleId,proto3" json:"battle_id,omitempty"`          // 所在战场
-	MemberCount   int32                  `protobuf:"varint,4,opt,name=member_count,json=memberCount,proto3" json:"member_count,omitempty"` // 战场当前人数
+	Code          BattleEnterResp_Code   `protobuf:"varint,1,opt,name=code,proto3,enum=battle.v1.BattleEnterResp_Code" json:"code,omitempty"` // 业务码：0 成功
+	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`                                        // 提示信息
+	BattleId      int64                  `protobuf:"varint,3,opt,name=battle_id,json=battleId,proto3" json:"battle_id,omitempty"`             // 所在战场
+	MemberCount   int32                  `protobuf:"varint,4,opt,name=member_count,json=memberCount,proto3" json:"member_count,omitempty"`    // 战场当前人数
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -157,11 +243,11 @@ func (*BattleEnterResp) Descriptor() ([]byte, []int) {
 	return file_api_proto_battle_v1_battle_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *BattleEnterResp) GetCode() int32 {
+func (x *BattleEnterResp) GetCode() BattleEnterResp_Code {
 	if x != nil {
 		return x.Code
 	}
-	return 0
+	return BattleEnterResp_SUCCESS
 }
 
 func (x *BattleEnterResp) GetMsg() string {
@@ -249,11 +335,11 @@ func (x *BattleMoveReq) GetY() int32 {
 // cmd=2 移动响应（发给移动者本人）
 type BattleMoveResp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Code          int32                  `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`                         // 0 成功
-	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`                            // 提示信息
-	BattleId      int64                  `protobuf:"varint,3,opt,name=battle_id,json=battleId,proto3" json:"battle_id,omitempty"` // 所在战场
-	X             int32                  `protobuf:"varint,4,opt,name=x,proto3" json:"x,omitempty"`                               // 当前位置 x
-	Y             int32                  `protobuf:"varint,5,opt,name=y,proto3" json:"y,omitempty"`                               // 当前位置 y
+	Code          BattleMoveResp_Code    `protobuf:"varint,1,opt,name=code,proto3,enum=battle.v1.BattleMoveResp_Code" json:"code,omitempty"` // 业务码：0 成功
+	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`                                       // 提示信息
+	BattleId      int64                  `protobuf:"varint,3,opt,name=battle_id,json=battleId,proto3" json:"battle_id,omitempty"`            // 所在战场
+	X             int32                  `protobuf:"varint,4,opt,name=x,proto3" json:"x,omitempty"`                                          // 当前位置 x
+	Y             int32                  `protobuf:"varint,5,opt,name=y,proto3" json:"y,omitempty"`                                          // 当前位置 y
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -288,11 +374,11 @@ func (*BattleMoveResp) Descriptor() ([]byte, []int) {
 	return file_api_proto_battle_v1_battle_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *BattleMoveResp) GetCode() int32 {
+func (x *BattleMoveResp) GetCode() BattleMoveResp_Code {
 	if x != nil {
 		return x.Code
 	}
-	return 0
+	return BattleMoveResp_SUCCESS
 }
 
 func (x *BattleMoveResp) GetMsg() string {
@@ -398,22 +484,26 @@ const file_api_proto_battle_v1_battle_proto_rawDesc = "" +
 	"\n" +
 	" api/proto/battle/v1/battle.proto\x12\tbattle.v1\"-\n" +
 	"\x0eBattleEnterReq\x12\x1b\n" +
-	"\tbattle_id\x18\x01 \x01(\x03R\bbattleId\"w\n" +
-	"\x0fBattleEnterResp\x12\x12\n" +
-	"\x04code\x18\x01 \x01(\x05R\x04code\x12\x10\n" +
+	"\tbattle_id\x18\x01 \x01(\x03R\bbattleId\"\xad\x01\n" +
+	"\x0fBattleEnterResp\x123\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x1f.battle.v1.BattleEnterResp.CodeR\x04code\x12\x10\n" +
 	"\x03msg\x18\x02 \x01(\tR\x03msg\x12\x1b\n" +
 	"\tbattle_id\x18\x03 \x01(\x03R\bbattleId\x12!\n" +
-	"\fmember_count\x18\x04 \x01(\x05R\vmemberCount\"H\n" +
+	"\fmember_count\x18\x04 \x01(\x05R\vmemberCount\"\x13\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\"H\n" +
 	"\rBattleMoveReq\x12\x1b\n" +
 	"\tbattle_id\x18\x01 \x01(\x03R\bbattleId\x12\f\n" +
 	"\x01x\x18\x02 \x01(\x05R\x01x\x12\f\n" +
-	"\x01y\x18\x03 \x01(\x05R\x01y\"o\n" +
-	"\x0eBattleMoveResp\x12\x12\n" +
-	"\x04code\x18\x01 \x01(\x05R\x04code\x12\x10\n" +
+	"\x01y\x18\x03 \x01(\x05R\x01y\"\xa4\x01\n" +
+	"\x0eBattleMoveResp\x122\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x1e.battle.v1.BattleMoveResp.CodeR\x04code\x12\x10\n" +
 	"\x03msg\x18\x02 \x01(\tR\x03msg\x12\x1b\n" +
 	"\tbattle_id\x18\x03 \x01(\x03R\bbattleId\x12\f\n" +
 	"\x01x\x18\x04 \x01(\x05R\x01x\x12\f\n" +
-	"\x01y\x18\x05 \x01(\x05R\x01y\"f\n" +
+	"\x01y\x18\x05 \x01(\x05R\x01y\"\x13\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\"f\n" +
 	"\x0eBattlePushMove\x12\x1b\n" +
 	"\tbattle_id\x18\x01 \x01(\x03R\bbattleId\x12\x1b\n" +
 	"\tplayer_id\x18\x02 \x01(\x03R\bplayerId\x12\f\n" +
@@ -436,22 +526,26 @@ func file_api_proto_battle_v1_battle_proto_rawDescGZIP() []byte {
 	return file_api_proto_battle_v1_battle_proto_rawDescData
 }
 
-var file_api_proto_battle_v1_battle_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_api_proto_battle_v1_battle_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
 var file_api_proto_battle_v1_battle_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_api_proto_battle_v1_battle_proto_goTypes = []any{
-	(Cmd)(0),                // 0: battle.v1.Cmd
-	(*BattleEnterReq)(nil),  // 1: battle.v1.BattleEnterReq
-	(*BattleEnterResp)(nil), // 2: battle.v1.BattleEnterResp
-	(*BattleMoveReq)(nil),   // 3: battle.v1.BattleMoveReq
-	(*BattleMoveResp)(nil),  // 4: battle.v1.BattleMoveResp
-	(*BattlePushMove)(nil),  // 5: battle.v1.BattlePushMove
+	(Cmd)(0),                  // 0: battle.v1.Cmd
+	(BattleEnterResp_Code)(0), // 1: battle.v1.BattleEnterResp.Code
+	(BattleMoveResp_Code)(0),  // 2: battle.v1.BattleMoveResp.Code
+	(*BattleEnterReq)(nil),    // 3: battle.v1.BattleEnterReq
+	(*BattleEnterResp)(nil),   // 4: battle.v1.BattleEnterResp
+	(*BattleMoveReq)(nil),     // 5: battle.v1.BattleMoveReq
+	(*BattleMoveResp)(nil),    // 6: battle.v1.BattleMoveResp
+	(*BattlePushMove)(nil),    // 7: battle.v1.BattlePushMove
 }
 var file_api_proto_battle_v1_battle_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	1, // 0: battle.v1.BattleEnterResp.code:type_name -> battle.v1.BattleEnterResp.Code
+	2, // 1: battle.v1.BattleMoveResp.code:type_name -> battle.v1.BattleMoveResp.Code
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_api_proto_battle_v1_battle_proto_init() }
@@ -464,7 +558,7 @@ func file_api_proto_battle_v1_battle_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_proto_battle_v1_battle_proto_rawDesc), len(file_api_proto_battle_v1_battle_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      3,
 			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,

@@ -71,6 +71,92 @@ func (Cmd) EnumDescriptor() ([]byte, []int) {
 	return file_api_proto_chat_v1_chat_proto_rawDescGZIP(), []int{0}
 }
 
+type ChatJoinResp_Code int32
+
+const (
+	ChatJoinResp_SUCCESS ChatJoinResp_Code = 0
+)
+
+// Enum value maps for ChatJoinResp_Code.
+var (
+	ChatJoinResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+	}
+	ChatJoinResp_Code_value = map[string]int32{
+		"SUCCESS": 0,
+	}
+)
+
+func (x ChatJoinResp_Code) Enum() *ChatJoinResp_Code {
+	p := new(ChatJoinResp_Code)
+	*p = x
+	return p
+}
+
+func (x ChatJoinResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ChatJoinResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_chat_v1_chat_proto_enumTypes[1].Descriptor()
+}
+
+func (ChatJoinResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_chat_v1_chat_proto_enumTypes[1]
+}
+
+func (x ChatJoinResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ChatJoinResp_Code.Descriptor instead.
+func (ChatJoinResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_chat_v1_chat_proto_rawDescGZIP(), []int{1, 0}
+}
+
+type ChatSendResp_Code int32
+
+const (
+	ChatSendResp_SUCCESS ChatSendResp_Code = 0
+)
+
+// Enum value maps for ChatSendResp_Code.
+var (
+	ChatSendResp_Code_name = map[int32]string{
+		0: "SUCCESS",
+	}
+	ChatSendResp_Code_value = map[string]int32{
+		"SUCCESS": 0,
+	}
+)
+
+func (x ChatSendResp_Code) Enum() *ChatSendResp_Code {
+	p := new(ChatSendResp_Code)
+	*p = x
+	return p
+}
+
+func (x ChatSendResp_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ChatSendResp_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_proto_chat_v1_chat_proto_enumTypes[2].Descriptor()
+}
+
+func (ChatSendResp_Code) Type() protoreflect.EnumType {
+	return &file_api_proto_chat_v1_chat_proto_enumTypes[2]
+}
+
+func (x ChatSendResp_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ChatSendResp_Code.Descriptor instead.
+func (ChatSendResp_Code) EnumDescriptor() ([]byte, []int) {
+	return file_api_proto_chat_v1_chat_proto_rawDescGZIP(), []int{3, 0}
+}
+
 // cmd=2 加入房间请求
 type ChatJoinReq struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -119,10 +205,10 @@ func (x *ChatJoinReq) GetRoomId() int64 {
 // cmd=2 加入房间响应
 type ChatJoinResp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Code          int32                  `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`                   // 0 成功
-	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`                      // 提示信息
-	RoomId        int64                  `protobuf:"varint,3,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"` // 所在房间
-	Members       int32                  `protobuf:"varint,4,opt,name=members,proto3" json:"members,omitempty"`             // 房间当前人数
+	Code          ChatJoinResp_Code      `protobuf:"varint,1,opt,name=code,proto3,enum=chat.v1.ChatJoinResp_Code" json:"code,omitempty"` // 业务码：0 成功
+	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`                                   // 提示信息
+	RoomId        int64                  `protobuf:"varint,3,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`              // 所在房间
+	Members       int32                  `protobuf:"varint,4,opt,name=members,proto3" json:"members,omitempty"`                          // 房间当前人数
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -157,11 +243,11 @@ func (*ChatJoinResp) Descriptor() ([]byte, []int) {
 	return file_api_proto_chat_v1_chat_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *ChatJoinResp) GetCode() int32 {
+func (x *ChatJoinResp) GetCode() ChatJoinResp_Code {
 	if x != nil {
 		return x.Code
 	}
-	return 0
+	return ChatJoinResp_SUCCESS
 }
 
 func (x *ChatJoinResp) GetMsg() string {
@@ -241,9 +327,9 @@ func (x *ChatSendReq) GetText() string {
 // cmd=1 发消息响应（发给发送者本人，表示已广播）
 type ChatSendResp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Code          int32                  `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`                   // 0 成功
-	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`                      // 提示信息
-	RoomId        int64                  `protobuf:"varint,3,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"` // 所在房间
+	Code          ChatSendResp_Code      `protobuf:"varint,1,opt,name=code,proto3,enum=chat.v1.ChatSendResp_Code" json:"code,omitempty"` // 业务码：0 成功
+	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`                                   // 提示信息
+	RoomId        int64                  `protobuf:"varint,3,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`              // 所在房间
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -278,11 +364,11 @@ func (*ChatSendResp) Descriptor() ([]byte, []int) {
 	return file_api_proto_chat_v1_chat_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *ChatSendResp) GetCode() int32 {
+func (x *ChatSendResp) GetCode() ChatSendResp_Code {
 	if x != nil {
 		return x.Code
 	}
-	return 0
+	return ChatSendResp_SUCCESS
 }
 
 func (x *ChatSendResp) GetMsg() string {
@@ -374,19 +460,23 @@ const file_api_proto_chat_v1_chat_proto_rawDesc = "" +
 	"\n" +
 	"\x1capi/proto/chat/v1/chat.proto\x12\achat.v1\"&\n" +
 	"\vChatJoinReq\x12\x17\n" +
-	"\aroom_id\x18\x01 \x01(\x03R\x06roomId\"g\n" +
-	"\fChatJoinResp\x12\x12\n" +
-	"\x04code\x18\x01 \x01(\x05R\x04code\x12\x10\n" +
+	"\aroom_id\x18\x01 \x01(\x03R\x06roomId\"\x98\x01\n" +
+	"\fChatJoinResp\x12.\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x1a.chat.v1.ChatJoinResp.CodeR\x04code\x12\x10\n" +
 	"\x03msg\x18\x02 \x01(\tR\x03msg\x12\x17\n" +
 	"\aroom_id\x18\x03 \x01(\x03R\x06roomId\x12\x18\n" +
-	"\amembers\x18\x04 \x01(\x05R\amembers\":\n" +
+	"\amembers\x18\x04 \x01(\x05R\amembers\"\x13\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\":\n" +
 	"\vChatSendReq\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\x03R\x06roomId\x12\x12\n" +
-	"\x04text\x18\x02 \x01(\tR\x04text\"M\n" +
-	"\fChatSendResp\x12\x12\n" +
-	"\x04code\x18\x01 \x01(\x05R\x04code\x12\x10\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\"~\n" +
+	"\fChatSendResp\x12.\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x1a.chat.v1.ChatSendResp.CodeR\x04code\x12\x10\n" +
 	"\x03msg\x18\x02 \x01(\tR\x03msg\x12\x17\n" +
-	"\aroom_id\x18\x03 \x01(\x03R\x06roomId\"k\n" +
+	"\aroom_id\x18\x03 \x01(\x03R\x06roomId\"\x13\n" +
+	"\x04Code\x12\v\n" +
+	"\aSUCCESS\x10\x00\"k\n" +
 	"\vChatPushMsg\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\x03R\x06roomId\x12\x1b\n" +
 	"\tplayer_id\x18\x02 \x01(\x03R\bplayerId\x12\x12\n" +
@@ -409,22 +499,26 @@ func file_api_proto_chat_v1_chat_proto_rawDescGZIP() []byte {
 	return file_api_proto_chat_v1_chat_proto_rawDescData
 }
 
-var file_api_proto_chat_v1_chat_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_api_proto_chat_v1_chat_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
 var file_api_proto_chat_v1_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_api_proto_chat_v1_chat_proto_goTypes = []any{
-	(Cmd)(0),             // 0: chat.v1.Cmd
-	(*ChatJoinReq)(nil),  // 1: chat.v1.ChatJoinReq
-	(*ChatJoinResp)(nil), // 2: chat.v1.ChatJoinResp
-	(*ChatSendReq)(nil),  // 3: chat.v1.ChatSendReq
-	(*ChatSendResp)(nil), // 4: chat.v1.ChatSendResp
-	(*ChatPushMsg)(nil),  // 5: chat.v1.ChatPushMsg
+	(Cmd)(0),               // 0: chat.v1.Cmd
+	(ChatJoinResp_Code)(0), // 1: chat.v1.ChatJoinResp.Code
+	(ChatSendResp_Code)(0), // 2: chat.v1.ChatSendResp.Code
+	(*ChatJoinReq)(nil),    // 3: chat.v1.ChatJoinReq
+	(*ChatJoinResp)(nil),   // 4: chat.v1.ChatJoinResp
+	(*ChatSendReq)(nil),    // 5: chat.v1.ChatSendReq
+	(*ChatSendResp)(nil),   // 6: chat.v1.ChatSendResp
+	(*ChatPushMsg)(nil),    // 7: chat.v1.ChatPushMsg
 }
 var file_api_proto_chat_v1_chat_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	1, // 0: chat.v1.ChatJoinResp.code:type_name -> chat.v1.ChatJoinResp.Code
+	2, // 1: chat.v1.ChatSendResp.code:type_name -> chat.v1.ChatSendResp.Code
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_api_proto_chat_v1_chat_proto_init() }
@@ -437,7 +531,7 @@ func file_api_proto_chat_v1_chat_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_proto_chat_v1_chat_proto_rawDesc), len(file_api_proto_chat_v1_chat_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      3,
 			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,

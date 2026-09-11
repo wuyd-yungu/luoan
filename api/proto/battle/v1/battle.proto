@@ -21,10 +21,14 @@ message BattleEnterReq {
 
 // cmd=1 进入战斗响应
 message BattleEnterResp {
-  int32 code = 1;          // 0 成功
-  string msg = 2;          // 提示信息
-  int64 battle_id = 3;     // 所在战场
-  int32 member_count = 4;  // 战场当前人数
+  Code code = 1;          // 业务码：0 成功
+  string msg = 2;         // 提示信息
+  int64 battle_id = 3;    // 所在战场
+  int32 member_count = 4; // 战场当前人数
+
+  enum Code {
+    SUCCESS = 0;
+  }
 }
 
 // cmd=2 移动请求
@@ -36,11 +40,15 @@ message BattleMoveReq {
 
 // cmd=2 移动响应（发给移动者本人）
 message BattleMoveResp {
-  int32 code = 1;      // 0 成功
-  string msg = 2;      // 提示信息
-  int64 battle_id = 3; // 所在战场
-  int32 x = 4;         // 当前位置 x
-  int32 y = 5;         // 当前位置 y
+  Code code = 1;      // 业务码：0 成功
+  string msg = 2;     // 提示信息
+  int64 battle_id = 3;// 所在战场
+  int32 x = 4;        // 当前位置 x
+  int32 y = 5;        // 当前位置 y
+
+  enum Code {
+    SUCCESS = 0;
+  }
 }
 
 // 广播给同场其他玩家的移动消息（cmd 仍为 CMD_BATTLE_MOVE，由后端主动 Push 到 gate）

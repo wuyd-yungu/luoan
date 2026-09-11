@@ -18,19 +18,21 @@ func main() {
 
 	h := &login.LoginHandler{}
 
-	// 先初始化业务（账号服务等），并读取 HTTP 端口
+	// 先初始化业务（账号服务等），并启动 HTTP 接口
 	v := viper.New()
 	v.SetConfigFile(*configPath)
 	if err := v.ReadInConfig(); err != nil {
 		log.Fatalf("load %s config failed: %v", *configPath, err)
 	}
-	h.Configure(v)
+	if err := h.Configure(v); err != nil {
+		log.Fatalf("configure login failed: %v", err)
+	}
 
-	// 启动 HTTP 登录接口（POST /login）
+	// 启动 HTTP 登录/注册接口（POST /login、POST /register）
 	httpAddr := v.GetString("http.addr")
 	if httpAddr != "" {
 		go func() {
-			log.Printf("[login] http listen %s (POST /login)", httpAddr)
+			log.Printf("[login] http listen %s (POST /login, /register)", httpAddr)
 			if err := http.ListenAndServe(httpAddr, h); err != nil {
 				log.Fatalf("login http exit: %v", err)
 			}

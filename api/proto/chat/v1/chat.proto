@@ -21,10 +21,14 @@ message ChatJoinReq {
 
 // cmd=2 加入房间响应
 message ChatJoinResp {
-  int32 code = 1;     // 0 成功
-  string msg = 2;     // 提示信息
-  int64 room_id = 3;  // 所在房间
-  int32 members = 4;  // 房间当前人数
+  Code code = 1;     // 业务码：0 成功
+  string msg = 2;    // 提示信息
+  int64 room_id = 3; // 所在房间
+  int32 members = 4; // 房间当前人数
+
+  enum Code {
+    SUCCESS = 0;
+  }
 }
 
 // cmd=1 发消息请求（未加入房间时自动加入）
@@ -35,9 +39,13 @@ message ChatSendReq {
 
 // cmd=1 发消息响应（发给发送者本人，表示已广播）
 message ChatSendResp {
-  int32 code = 1;    // 0 成功
-  string msg = 2;    // 提示信息
-  int64 room_id = 3; // 所在房间
+  Code code = 1;    // 业务码：0 成功
+  string msg = 2;   // 提示信息
+  int64 room_id = 3;// 所在房间
+
+  enum Code {
+    SUCCESS = 0;
+  }
 }
 
 // 广播给房间其他玩家的消息体（cmd 仍为 CMD_CHAT_SEND，由后端主动 Push 到 gate）

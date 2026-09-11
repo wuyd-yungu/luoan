@@ -10,12 +10,16 @@ enum ServerType {
   SERVER_TYPE_LOGIN = 4;
 }
 
+// 消息类型：区分"方向 + 语义"，与协议号（cmd）正交。
+// 请求与响应对同一业务共用协议号（cmd），靠类型区分：REQ 客户端发出、RESP 服务端回应；
+// NOTIFY 是服务端主动推送（无对应请求）。
 enum MsgType {
   MSG_TYPE_UNKNOWN = 0;
-  MSG_TYPE_TO_SERVICE = 1;
-  MSG_TYPE_TO_CLIENT = 2;
-  MSG_TYPE_PING = 3; // 心跳
-  MSG_TYPE_PONG = 4; // 心跳回包
+  MSG_TYPE_REQ = 1;     // 请求：客户端 -> 服务端
+  MSG_TYPE_RESP = 2;    // 响应：服务端 -> 客户端，对应某个请求（cmd 与请求一致）
+  MSG_TYPE_NOTIFY = 3;  // 通知：服务端主动 -> 客户端，无对应请求
+  MSG_TYPE_PING = 4; // 心跳
+  MSG_TYPE_PONG = 5; // 心跳回包
 }
 
 // 客户端 <-> gate 的帧
@@ -60,6 +64,7 @@ message GatePushReq {
   int64 player_id = 1; // 目标玩家 ID（gate 按会话绑定推送）
   uint32 cmd = 2;      // 协议号（原样带到客户端帧，客户端据此匹配）
   bytes body = 3;      // 业务消息体
+  MsgType msg_type = 4; // RESP（请求响应）/ NOTIFY（主动通知）；gate 原样透传到客户端帧
 }
 
 message GatePushResp {

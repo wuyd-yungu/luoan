@@ -39,6 +39,9 @@ func NewMongo(ctx context.Context, uri, dbName string) (*Mongo, error) {
 // DB 返回目标数据库
 func (m *Mongo) DB() *mongo.Database { return m.db }
 
+// Database 在同一连接上取另一个库（如配置库 luoan-config），复用连接不新建 client
+func (m *Mongo) Database(name string) *mongo.Database { return m.client.Database(name) }
+
 // Collection 按集合名取句柄
 func (m *Mongo) Collection(name string) *mongo.Collection { return m.db.Collection(name) }
 

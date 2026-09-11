@@ -12,9 +12,10 @@ import (
 	"log"
 	"sync"
 
-	chatv1 "luoan/api/chat/v1"
-	"luoan/internal/backend"
 	"luoan-data/service"
+	chatv1 "luoan/api/chat/v1"
+	pb "luoan/api/gate/v1"
+	"luoan/internal/backend"
 
 	"github.com/spf13/viper"
 	"google.golang.org/protobuf/proto"
@@ -61,8 +62,9 @@ func (h *ChatHandler) Register(cmd uint32, fn HandlerFunc) {
 
 func (h *ChatHandler) ServiceName() string { return "chat" }
 
-// Configure 读取 mongo/redis 配置初始化玩家数据服务（查询玩家名）
-func (h *ChatHandler) Configure(v *viper.Viper) {
+// Configure 读取 mongo/redis 配置初始化玩家数据服务（查询玩家名）。
+// 初始化失败返回 error，由框架中止启动。
+func (h *ChatHandler) Configure(v *viper.Viper) error {
 	ctx := context.Background()
 	mongoURI := v.GetString("mongo.uri")
 	if mongoURI == "" {
@@ -70,7 +72,7 @@ func (h *ChatHandler) Configure(v *viper.Viper) {
 	}
 	m, err := service.NewMongo(ctx, mongoURI, v.GetString("mongo.db"))
 	if err != nil {
-		log.Fatalf("[chat] init mongo failed: %v", err)
+		return fmt.Errorf("[chat] init mongo failed: %w", err)
 	}
 	redisAddr := v.GetString("redis.addr")
 	if redisAddr == "" {
@@ -78,10 +80,11 @@ func (h *ChatHandler) Configure(v *viper.Viper) {
 	}
 	rdb, err := service.NewRedis(ctx, redisAddr, v.GetString("redis.password"), v.GetInt("redis.db"))
 	if err != nil {
-		log.Fatalf("[chat] init redis failed: %v", err)
+		return fmt.Errorf("[chat] init redis failed: %w", err)
 	}
 	h.players = service.NewPlayerService(m.DB(), rdb.Client())
 	log.Printf("[chat] data ready mongo=%s redis=%s", mongoURI, redisAddr)
+	return nil
 }
 
 // SetupPusher 框架注入推送器（实现 backend.PushAware）
@@ -156,7 +159,7 @@ func (h *ChatHandler) join(ctx context.Context, playerID int64, body []byte) ([]
 	}
 	h.addToRoom(playerID, req.RoomId)
 	resp := &chatv1.ChatJoinResp{
-		Code:    0,
+		Code:    chatv1.ChatJoinResp_SUCCESS,
 		Msg:     "join ok",
 		RoomId:  req.RoomId,
 		Members: int32(h.roomCount(req.RoomId)),
@@ -194,7 +197,7 @@ func (h *ChatHandler) send(ctx context.Context, playerID int64, body []byte) ([]
 			continue
 		}
 		ctx2, cancel := backend.PushCtx()
-		if err := h.pusher.Push(ctx2, pid, CmdChatSend, pushBody); err != nil {
+		if err := h.pusher.Push(ctx2, pid, uint32(pb.MsgType_MSG_TYPE_NOTIFY), CmdChatSend, pushBody); err != nil {
 			log.Printf("[chat] push to %d failed: %v", pid, err)
 		} else {
 			others++
@@ -203,6 +206,6 @@ func (h *ChatHandler) send(ctx context.Context, playerID int64, body []byte) ([]
 	}
 	log.Printf("[chat] room=%d player=%d(%s) msg=%q broadcast to %d others", req.RoomId, playerID, name, req.Text, others)
 
-	resp := &chatv1.ChatSendResp{Code: 0, Msg: "broadcast ok", RoomId: req.RoomId}
+	resp := &chatv1.ChatSendResp{Code: chatv1.ChatSendResp_SUCCESS, Msg: "broadcast ok", RoomId: req.RoomId}
 	return proto.Marshal(resp)
 }

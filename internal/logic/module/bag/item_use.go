@@ -1,0 +1,44 @@
+package bag
+
+import (
+	"context"
+	"log"
+
+	logicv1 "luoan/api/logic/v1"
+	"luoan/internal/logic/player"
+)
+
+// CmdItemUse 协议号：cmd=12 道具使用，与 api/proto/logic/v1/logic.proto 枚举一致
+const CmdItemUse = uint32(logicv1.Cmd_CMD_ITEM_USE)
+
+// itemUseHandler 道具使用协议处理器（演示：扣数量；真实项目在此结算效果/落库）
+type itemUseHandler struct{}
+
+func (itemUseHandler) Cmd() uint32 { return CmdItemUse }
+func (itemUseHandler) NewReq() *logicv1.ItemUseReq {
+	return &logicv1.ItemUseReq{}
+}
+func (itemUseHandler) Handle(ctx context.Context, p *player.Player, req *logicv1.ItemUseReq) error {
+	resp := &logicv1.ItemUseResp{ItemId: req.ItemId}
+	m, ok := player.Get[*Manager](p)
+	if !ok {
+		resp.Code, resp.Msg = logicv1.ItemUseResp_MODULE_NOT_READY, "bag module not ready"
+		return p.Respond(CmdItemUse, resp)
+	}
+	// 参数校验：数量缺省 1；超出持有量拒绝
+	if req.Count <= 0 {
+		req.Count = 1
+	}
+	ok, remain := m.Consume(req.ItemId, req.Count)
+	switch {
+	case !ok && remain == 0:
+		resp.Code, resp.Msg = logicv1.ItemUseResp_ITEM_NOT_FOUND, "item not exists"
+	case !ok:
+		resp.Code, resp.Msg = logicv1.ItemUseResp_NOT_ENOUGH, "item not enough"
+	default:
+		resp.Code, resp.Msg = logicv1.ItemUseResp_SUCCESS, "item used"
+		log.Printf("[bag] player=%d use item=%d count=%d remain=%d", p.ID(), req.ItemId, req.Count, remain)
+	}
+	resp.Remain = remain
+	return p.Respond(CmdItemUse, resp)
+}
